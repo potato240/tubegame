@@ -32,7 +32,7 @@
 <div id="xhair"></div>
 <div id="click">Click to look around</div>
 <div id="prompt"></div>
-<div id="help">WASD walk &middot; Shift run &middot; mouse look (or arrow keys) &middot; walk through open doors to board or get off &middot; E leave / enter station</div>
+<div id="help">WASD walk &middot; Shift run &middot; mouse look (or arrow keys) &middot; walk through open doors to board or get off &middot; E leave / enter station &middot; change lines at the far end of a platform (E or 1-9)</div>
 
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -232,6 +232,43 @@ addNodes([['wtw','Waterloo',0,0,-22,'glass',0xcfe8e0,BK.wat],['bkw','Bank',0,0,-
 const ROUTES_W=[{name:'Bank',line:'W',n:1,seq:[WK.wtw,WK.bkw]}];
 ROUTES.push(...ROUTES_W);
 computeDirs(ROUTES_W);
+// ----- Northern line (Edgware and High Barnet to Morden and Battersea, both central branches) -----
+const NC=0xd6d6d2, NK={};
+addNodes([
+ ['edw','Edgware',51.6137,-0.2750,0,'holden',NC],['buo','Burnt Oak',51.6028,-0.2642,0,'holden',NC],['cld','Colindale',51.5954,-0.2502,0,'glass',NC],
+ ['hen','Hendon Central',51.5829,-0.2259,0,'portland',NC],['bcr','Brent Cross',51.5766,-0.2136,0,'portland',NC],['ggr','Golders Green',51.5724,-0.1941,0,'victorian',NC],
+ ['hmp','Hampstead',51.5568,-0.1780,-26,'green',NC],['bpk','Belsize Park',51.5504,-0.1642,-22,'green',NC],['cfm','Chalk Farm',51.5441,-0.1538,-18,'green',NC],
+ ['cam','Camden Town',51.5392,-0.1426,-20,'green',NC],
+ ['hbt','High Barnet',51.6503,-0.1943,0,'victorian',NC],['tot','Totteridge & Whetstone',51.6302,-0.1791,0,'victorian',NC],['wsp','Woodside Park',51.6179,-0.1856,0,'victorian',NC],
+ ['wfi','West Finchley',51.6095,-0.1883,0,'victorian',NC],['fce','Finchley Central',51.6012,-0.1932,0,'victorian',NC],['efi','East Finchley',51.5874,-0.1650,0,'holden',NC],
+ ['hig','Highgate',51.5777,-0.1458,-20,'holden',NC],['arc','Archway',51.5653,-0.1353,-20,'green',NC],['tuf','Tufnell Park',51.5567,-0.1374,-20,'green',NC],
+ ['ktn','Kentish Town',51.5507,-0.1402,-20,'green',NC],
+ ['mhe','Mill Hill East',51.6082,-0.2103,0,'victorian',NC],
+ ['mcr','Mornington Crescent',51.5342,-0.1387,-18,'green',NC],['eun','Euston',51.5282,-0.1340,-22,'glass',NC],['war','Warren Street',51.5247,-0.1384,-20,'green',NC],
+ ['goo','Goodge Street',51.5205,-0.1347,-20,'green',NC],['tcn','Tottenham Court Road',0,0,-24,'glass',NC,CK.tcr],['lsn','Leicester Square',0,0,-18,'green',NC,16],
+ ['chn','Charing Cross',0,0,-18,'portland',NC,BK.chx],['emn','Embankment',0,0,-46,'portland',NC,OK.emc],['wtn','Waterloo',0,0,-18,'glass',NC,WK.wtw],
+ ['eub','Euston',51.5282,-0.1325,-18,'glass',NC],['kxn',"King's Cross St. Pancras",0,0,-22,'portland',NC,OK.kxc],['ang','Angel',51.5322,-0.1058,-24,'holden',NC],
+ ['old','Old Street',51.5263,-0.0873,-20,'glass',NC],['mgn','Moorgate',0,0,-20,'glass',NC,OK.moo],['bkn','Bank',0,0,-18,'portland',NC,WK.bkw],
+ ['lbr','London Bridge',51.5052,-0.0864,-22,'glass',NC],['bor','Borough',51.5011,-0.0943,-18,'green',NC],['eln','Elephant & Castle',0,0,-20,'green',NC,BK.elc],
+ ['knn','Kennington',51.4884,-0.1053,-20,'green',NC],['ovl','Oval',51.4819,-0.1130,-18,'green',NC],['stw','Stockwell',51.4723,-0.1230,-18,'holden',NC],
+ ['cln','Clapham North',51.4649,-0.1299,-18,'holden',NC],['clc','Clapham Common',51.4618,-0.1384,-18,'holden',NC],['cls','Clapham South',51.4527,-0.1480,-18,'holden',NC],
+ ['bal','Balham',51.4431,-0.1525,-18,'holden',NC],['tbe','Tooting Bec',51.4361,-0.1598,-18,'holden',NC],['tbr','Tooting Broadway',51.4275,-0.1680,-18,'holden',NC],
+ ['cwd','Colliers Wood',51.4180,-0.1778,-18,'holden',NC],['swi','South Wimbledon',51.4154,-0.1919,-16,'holden',NC],['mdn','Morden',51.4022,-0.1948,0,'holden',NC],
+ ['nel','Nine Elms',51.4799,-0.1286,-16,'glass',NC],['bps','Battersea Power Station',51.4795,-0.1418,-16,'glass',NC]
+],'N',NK);
+const nseq=(...ks)=>ks.map(k=>NK[k]);
+const edgwareArm=['edw','buo','cld','hen','bcr','ggr','hmp','bpk','cfm','cam'];
+const barnetArm=['hbt','tot','wsp','wfi','fce','efi','hig','arc','tuf','ktn','cam'];
+const charingX=['mcr','eun','war','goo','tcn','lsn','chn','emn','wtn','knn'];
+const viaBank=['eub','kxn','ang','old','mgn','bkn','lbr','bor','eln','knn'];
+const morden=['ovl','stw','cln','clc','cls','bal','tbe','tbr','cwd','swi','mdn'];
+const ROUTES_N=[
+ {name:'Morden via Charing Cross',line:'N',n:4,seq:nseq(...edgwareArm,...charingX,...morden)},
+ {name:'Morden via Bank',line:'N',n:4,seq:nseq(...barnetArm,...viaBank,...morden)},
+ {name:'Battersea Power Station',line:'N',n:3,seq:nseq(...edgwareArm,...charingX,'nel','bps')},
+ {name:'Finchley Central',line:'N',n:1,seq:nseq('mhe','fce')}];
+ROUTES.push(...ROUTES_N);
+computeDirs(ROUTES_N);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -250,6 +287,17 @@ function makeLink(a,b){
     at(s,o=new THREE.Vector3()){if(s<0)return o.copy(P[0]).addScaledVector(t0,s);if(s>len)return o.copy(P[N]).addScaledVector(tN,s-len);
       const f=s/ds,i=Math.min(Math.floor(f),N-1);return o.lerpVectors(P[i],P[i+1],f-i)},
     tan(s,o=new THREE.Vector3()){if(s<=0)return o.copy(t0);if(s>=len)return o.copy(tN);const i=Math.min(Math.floor(s/ds),N-1);return o.subVectors(P[i+1],P[i]).normalize()}}}
+// push apart any platforms that would cut through each other (lines cross at different angles at interchanges)
+{const HX=74,HZ=13;
+ for(let pass=0;pass<60;pass++){let moved=false;
+  for(let i=0;i<stations.length;i++)for(let j=i+1;j<stations.length;j++){
+    const A=stations[i].pos,B=stations[j].pos;if(Math.abs(A.y-B.y)>=23||Math.hypot(B.x-A.x,B.z-A.z)>2*HX+30)continue;
+    const axes=[dirs[i],right(dirs[i]),dirs[j],right(dirs[j])];let min=1e9,mx=0,mz=0;
+    for(const ax of axes){const d=(B.x-A.x)*ax.x+(B.z-A.z)*ax.z;
+      const r=k=>HX*Math.abs(dirs[k].x*ax.x+dirs[k].z*ax.z)+HZ*Math.abs(-dirs[k].z*ax.x+dirs[k].x*ax.z);
+      const o=r(i)+r(j)-Math.abs(d);if(o<min){min=o;const sg=d<0?-1:1;mx=ax.x*sg;mz=ax.z*sg}}
+    if(min>0){B.x+=mx*(min+2);B.z+=mz*(min+2);moved=true}}
+  if(!moved)break}}
 const links=new Map();
 ROUTES.forEach(r=>r.seq.forEach((id,k)=>{const b=r.seq[k+1];if(b!==undefined&&!links.has(id+'-'+b))links.set(id+'-'+b,makeLink(id,b))}));
 
@@ -395,6 +443,7 @@ function buildStation(st,i){
   [-1,1].forEach(sd=>{for(let k=0;k<12;k++)A(mesh(box(1,.3,3),M.deck,13.5-k,.9+(k+1)*.4417-.15,sd*6.7));
     A(mesh(box(12,.08,.08),M.steel,8,3.9,sd*(PW-.1)).rotateZ(-Math.atan2(5.3,12)))});
   [-1,1].forEach(sd=>{wayMat=wayMat||new THREE.MeshBasicMaterial({map:textCanvas('WAY OUT  →','#0a7a3a','#fff')});const w=A(mesh(wayGeo,wayMat,PL-1,3.3,sd*4.9));w.rotation.y=Math.PI/2});
+  if(st.xfer.length){const [xg,xm]=xferSign(st);[-1,1].forEach(sd=>{const w=A(mesh(xg,xm,-PL+2,3.4,sd*5.8));w.rotation.y=Math.PI/2})}
   const hall=buildHall(st.style);hall.position.set(0,-st.pos.y,24);g.add(hall);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));sp.scale.set(12,3,1);sp.position.set(0,-st.pos.y+24,24);g.add(sp);
   scene.add(g);st.group=g}
@@ -405,6 +454,19 @@ function mergeStatic(g){
     gm.clearGroups();if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(gm);kill.push(o)}});
   kill.forEach(o=>o.parent.remove(o));
   by.forEach((arr,mat)=>g.add(new THREE.Mesh(mergeGeometries(arr),mat)));}
+// interchanges: stations sharing a name (Bank and Monument count as one)
+const xName=n=>n==='Monument'?'Bank':n;
+stations.forEach((st,i)=>{st.xfer=stations.map((o,j)=>j).filter(j=>j!==i&&xName(stations[j].name)===xName(st.name))});
+const xLabel=(from,j)=>{const to=stations[j],n=LINES[to.line].name.replace(' LINE','');
+  return (to.line===from.line?n+' (other platforms)':n)+(to.name!==from.name?' at '+to.name:'')};
+function xferSign(st){
+  const rows=st.xfer.length+1,c=document.createElement('canvas');c.width=512;c.height=64*rows;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,512,c.height);x.textBaseline='middle';
+  x.fillStyle='#111';x.font='bold 36px sans-serif';x.fillText('CHANGE HERE  (press E)',20,34);
+  st.xfer.forEach((j,k)=>{const l=LINES[stations[j].line];x.fillStyle=l.css;x.fillRect(0,64*(k+1),512,62);
+    x.fillStyle=l.fg||'#fff';x.font='bold 30px sans-serif';x.fillText((k+1)+'  '+xLabel(st,j),20,64*(k+1)+32,470)});
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  return [new THREE.PlaneGeometry(4.4,.55*rows),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})]}
 stations.forEach(buildStation);
 stations.forEach(st=>mergeStatic(st.group));
 
@@ -514,7 +576,12 @@ const floorFor=(x,z,y)=>{let b=null;for(const h of floorsAt(x,z))if(h<=y+.5&&h>=
 const curStation=()=>stations[pl.st];
 const laneDirAt=z=>z<0?1:-1;
 
+const atXfer=()=>pl.mode==='station'&&pl.x<-PL+10&&pl.y<2&&curStation().xfer.length>0;
+function transfer(k){if(!atXfer())return;const j=curStation().xfer[k];if(j===undefined)return;
+  const side=Math.sign(pl.z)||-1;jumpTo(j);pl.x=-PL+8;pl.z=side*5.8;pl.yaw=-Math.PI/2}
+addEventListener('keydown',e=>{const m=/^(Digit|Numpad)([1-9])$/.exec(e.code);if(m&&!e.repeat)transfer(+m[2]-1)});
 function interact(){
+  if(atXfer()){transfer(0);return}
   if(pl.mode==='station'){if(pl.x>PL-8&&pl.y<2){pl.mode='street';pl.x=0;pl.z=16;pl.y=-curStation().pos.y;pl.yaw=Math.PI}}
   else if(pl.mode==='street'){const i=nearHall();if(i>=0){pl.st=i;pl.mode='station';pl.x=PL-12;pl.z=5.9;pl.y=.9;pl.yaw=Math.PI/2}}
 }
@@ -524,7 +591,7 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
@@ -589,6 +656,7 @@ function frame(){
     info=(pl.y>2?'Footbridge':'Platform '+(ld===1?'A':'B'))+'<br>'+info;
     if(here&&here.phase==='dwell'&&here.door>.85&&Math.abs(pl.z)<EDGE+3&&pl.y<2)pr='Doors open - walk aboard';
     else if(pl.x>PL-8&&pl.y<2)pr='E - leave the station';
+    if(atXfer())pr='Change: '+st.xfer.map((j,k)=>(k+1)+' '+xLabel(st,j)).join('  |  ');
   }else if(pl.mode==='street'){where=st.name+' (street)';info='Walk to the entrance to go back in';if(nearHall()>=0)pr='E - enter '+stations[nearHall()].name+' station'}
   else{const t=pl.tr;where='On a train to '+dest(t);const nx=stations[t.phase==='dwell'?stOf(t):nextOf(t)];
     info=t.phase==='dwell'?`Stopped at <b>${nx.name}</b> - ${t.doors?'doors open':'doors closing'}`:`Next stop: <b>${nx.name}</b>`;
@@ -598,7 +666,7 @@ function frame(){
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
-window.__game={pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
+window.__game={transfer,interact,pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
 </script>
 </body>
 </html>
