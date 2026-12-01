@@ -88,7 +88,7 @@ const glow=new THREE.PointLight(0xfff2d0,300,60,2); camera.add(glow);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
 const GREEN=0x6f9a5a;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(90000,90000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:GREEN}));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180000,180000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:GREEN}));
 ground.position.y=-0.05; scene.add(ground);
 
 const L3=c=>new THREE.MeshLambertMaterial({color:c});
@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111},E:{name:'ELIZABETH LINE',css:'#6950a1',hex:0x6950a1}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -269,6 +269,34 @@ const ROUTES_N=[
  {name:'Finchley Central',line:'N',n:1,seq:nseq('mhe','fce')}];
 ROUTES.push(...ROUTES_N);
 computeDirs(ROUTES_N);
+// ----- Elizabeth line (Reading / Heathrow to Shenfield / Abbey Wood) -----
+const ZC=0xd9d6de, EK={};
+const ez=(k,name,lat,lon,y,style)=>[k,name,lat,lon,y||0,style||'glass',ZC];
+addNodes([
+ ez('shf','Shenfield',51.6309,0.3297,0,'victorian'),ez('brw','Brentwood',51.6136,0.2996,0,'victorian'),ez('hwd','Harold Wood',51.5927,0.2335,0,'victorian'),
+ ez('gid','Gidea Park',51.5819,0.2060,0,'victorian'),ez('rom','Romford',51.5750,0.1832),ez('chh','Chadwell Heath',51.5680,0.1289,0,'victorian'),
+ ez('gdm','Goodmayes',51.5655,0.1109,0,'victorian'),ez('svk','Seven Kings',51.5640,0.0969,0,'victorian'),ez('ilf','Ilford',51.5591,0.0686),
+ ez('mnp','Manor Park',51.5525,0.0454,0,'victorian'),ez('fog','Forest Gate',51.5494,0.0243,0,'victorian'),ez('myl','Maryland',51.5460,0.0058,0,'victorian'),
+ ez('stf','Stratford',51.5416,-0.0042),
+ ez('abw','Abbey Wood',51.4908,0.1214),ez('wow','Woolwich',51.4915,0.0717,-20),ez('cuh','Custom House',51.5096,0.0273),ez('cwf','Canary Wharf',51.5055,-0.0180,-24),
+ ez('whz','Whitechapel',51.5195,-0.0612,-32),ez('lvz','Liverpool Street',51.5178,-0.0823,-36),ez('faz','Farringdon',51.5203,-0.1053,-34),
+ ez('tcz','Tottenham Court Road',51.5165,-0.1310,-38),ez('boz','Bond Street',51.5142,-0.1494,-36),ez('paz','Paddington',51.5170,-0.1780,-30),
+ ez('aml','Acton Main Line',51.5171,-0.2669,0,'victorian'),ez('ebz','Ealing Broadway',51.5150,-0.3017),ez('wez','West Ealing',51.5135,-0.3201),
+ ez('hnw','Hanwell',51.5118,-0.3386,0,'victorian'),ez('sth','Southall',51.5059,-0.3786),ez('hay','Hayes & Harlington',51.5031,-0.4209),
+ ez('wdr','West Drayton',51.5100,-0.4722,0,'victorian'),ez('ivr','Iver',51.5085,-0.5067,0,'victorian'),ez('lng','Langley',51.5080,-0.5417,0,'victorian'),
+ ez('slg','Slough',51.5119,-0.5915,0,'victorian'),ez('bnm','Burnham',51.5235,-0.6464,0,'victorian'),ez('tap','Taplow',51.5235,-0.6814,0,'victorian'),
+ ez('mdh','Maidenhead',51.5187,-0.7224),ez('twy','Twyford',51.4755,-0.8633,0,'victorian'),ez('rdg','Reading',51.4586,-0.9718),
+ ez('h23','Heathrow Terminals 2 & 3',51.4713,-0.4530,-16),ez('ht5','Heathrow Terminal 5',51.4720,-0.4900,-16),ez('ht4','Heathrow Terminal 4',51.4590,-0.4455,-16)
+],'E',EK);
+const eseq=(...ks)=>ks.map(k=>EK[k]);
+const lizCore=['whz','lvz','faz','tcz','boz','paz','aml','ebz','wez','hnw','sth','hay'];
+const lizAbbey=['abw','wow','cuh','cwf'];
+const ROUTES_E=[
+ {name:'Reading',line:'E',n:4,seq:eseq('shf','brw','hwd','gid','rom','chh','gdm','svk','ilf','mnp','fog','myl','stf',...lizCore,'wdr','ivr','lng','slg','bnm','tap','mdh','twy','rdg')},
+ {name:'Heathrow Terminal 5',line:'E',n:3,seq:eseq(...lizAbbey,...lizCore,'h23','ht5')},
+ {name:'Heathrow Terminal 4',line:'E',n:2,seq:eseq(...lizAbbey,...lizCore,'h23','ht4')}];
+ROUTES.push(...ROUTES_E);
+computeDirs(ROUTES_E);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -555,7 +583,7 @@ function updateTrain(tr,dt){
         tr.link=linkFor(tr);tr.p=0;tr.v=0;tr.phase='run';tr.doors=false}
     }
   }else{
-    const d=tr.link.len-tr.p,vdes=Math.min(28,Math.sqrt(2*1.0*Math.max(d,0)));
+    const d=tr.link.len-tr.p,vdes=Math.min(tr.route.line==='E'?40:28,Math.sqrt(2*1.0*Math.max(d,0)));
     tr.v+=Math.max(-1.3*dt,Math.min(1.2*dt,vdes-tr.v));tr.p+=tr.v*dt;
     if(d<.3&&tr.v<1.5){tr.p=tr.link.len;tr.v=0;tr.ri+=tr.dir;tr.phase='dwell';tr.doors=true;tr.timer=(tr.ri===0||tr.ri===last)?40:22}
   }
@@ -603,7 +631,7 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE',E:'ELIZABETH LINE'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
