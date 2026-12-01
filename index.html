@@ -372,7 +372,8 @@ function addPortal(L,i,j){
   const plug=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.4,14,18,1,true),M.bore);
   plug.position.set(p.x+t.x*inward*7,p.y+2,p.z+t.z*inward*7);plug.quaternion.setFromUnitVectors(up,t);scene.add(plug);
 }
-links.forEach(buildLink);
+// remember which line each piece of scenery belongs to (see showLines)
+links.forEach(L=>{const n=scene.children.length;buildLink(L);for(let i=n;i<scene.children.length;i++)scene.children[i].userData.line=stations[L.a].line});
 
 // ---------- stations ----------
 function signCanvas(name,line){
@@ -479,7 +480,7 @@ function xferSign(st){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   return [new THREE.PlaneGeometry(2.2,.275*rows),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})]}
 stations.forEach(buildStation);
-stations.forEach(st=>mergeStatic(st.group));
+stations.forEach(st=>{mergeStatic(st.group);st.group.userData.line=st.line});
 
 // ---------- train car model (silver body, sliding doors, curved roof, interior) - merged into a few meshes ----------
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
@@ -517,7 +518,7 @@ function makeCar(j,tr){
   if(j===0||j===CARS-1){const sx=j===0?-1:1;[-.7,.7].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*8.58,1.3,z)))}
   const moving=new Set(leaves.map(l=>l[0]));
   root.children.forEach(c=>{if(!moving.has(c)){c.updateMatrix();c.matrixAutoUpdate=false}});
-  scene.add(root);return {root,leaves}}
+  root.userData.line=tr.route.line;scene.add(root);return {root,leaves}}
 
 // freeze everything built so far (the scenery never moves), which makes each frame much cheaper
 scene.children.slice().forEach(o=>{o.updateMatrixWorld(true);o.traverse(c=>{c.updateMatrix();c.matrixAutoUpdate=false});o.matrixWorldAutoUpdate=false});
@@ -640,6 +641,10 @@ function movePlayer(dt){
 
 // ---------- loop ----------
 const clock=new THREE.Clock(),wp=new THREE.Vector3();
+// Underground, only the current line is drawn, so other lines' tunnels and stations never show through.
+let shown='';
+function showLines(only){if(only===shown)return;shown=only;
+  for(const o of scene.children){const l=o.userData.line;if(l)o.visible=!only||l===only}}
 function simulate(dt){trains.forEach(t=>updateTrain(t,dt))}
 let accT=0,accN=0;
 function frame(){
@@ -654,6 +659,7 @@ function frame(){
   if(window.__cam){camera.position.copy(window.__cam.p);camera.lookAt(window.__cam.l)}else{camera.position.set(pl.x,pl.y+1.65,pl.z);camera.rotation.set(pl.pitch,pl.yaw,0)}
   camera.updateWorldMatrix(true,true);camera.getWorldPosition(wp);
   const under=wp.y<-1.5;
+  showLines(under?(pl.mode==='train'?pl.tr.route.line:curStation().line):'');
   glow.intensity=under?(pl.mode==='train'?15:150):0;hemi.intensity=under?1.3:2.2;sun.intensity=under?0:2.2;
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
