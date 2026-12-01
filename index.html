@@ -1,16 +1,257 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tube Game</title>
-  <style>
-    html, body { margin: 0; height: 100%; }
-    body { display: grid; place-items: center; background: #0b1d3a; color: #fff; font-family: system-ui, sans-serif; }
-    h1 { padding: .4em .8em; border-top: 6px solid #dc241f; border-bottom: 6px solid #dc241f; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tube Game</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1d3a;font-family:system-ui,Segoe UI,sans-serif;color:#fff}
+  canvas{display:block}
+  #hud{position:fixed;left:12px;top:12px;width:300px;pointer-events:none}
+  .bar{background:#003688;border-top:4px solid #fff;padding:8px 12px;border-radius:4px;font-weight:700;letter-spacing:.03em}
+  .box{background:rgba(10,20,40,.78);padding:10px 12px;margin-top:6px;border-radius:4px;font-size:14px;line-height:1.5}
+  #speed{font-size:30px;font-weight:700}
+  #msg{color:#ffd54a;min-height:1.5em}
+  #list{position:fixed;right:12px;top:12px;bottom:12px;width:210px;overflow:auto;background:rgba(10,20,40,.78);border-radius:4px;font-size:13px;padding:6px 0}
+  #list div{padding:3px 12px 3px 24px;cursor:pointer;position:relative}
+  #list div:hover{background:rgba(255,255,255,.12)}
+  #list div::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;border:2px solid #003688}
+  #list div.next{background:#003688;font-weight:700}
+  #help{position:fixed;left:12px;bottom:12px;font-size:12px;opacity:.8;pointer-events:none}
+  #touch{position:fixed;left:0;right:0;bottom:12px;display:none;justify-content:center;gap:10px}
+  #touch button{font-size:16px;padding:16px 20px;border:0;border-radius:8px;background:#003688;color:#fff;font-weight:700}
+  @media (pointer:coarse){#touch{display:flex}#help{display:none}#list{width:150px}}
+</style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
+<div id="hud">
+  <div class="bar">PICCADILLY LINE</div>
+  <div class="box"><span id="speed">0</span> km/h<br>Next: <b id="next"></b> <span id="dist"></span><br><span id="msg"></span></div>
+</div>
+<div id="list"></div>
+<div id="help">W/&uarr; accelerate &middot; S/&darr; brake &middot; Shift turbo &middot; Space doors &middot; R reverse &middot; C camera</div>
+<div id="touch"><button id="bGo">GO</button><button id="bBrake">BRAKE</button><button id="bDoors">DOORS</button><button id="bView">VIEW</button></div>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $ = id => document.getElementById(id);
+
+// name, lat, lon, track height (0 = surface, negative = underground), ticket hall style
+const ST = [
+ ["Cockfosters",51.6517,-0.1496,0,'box'],["Oakwood",51.6477,-0.1318,0,'tower'],["Southgate",51.6322,-0.1280,-9,'lantern'],
+ ["Arnos Grove",51.6162,-0.1336,0,'drum'],["Bounds Green",51.6071,-0.1243,-14,'box'],["Wood Green",51.5975,-0.1097,-16,'box'],
+ ["Turnpike Lane",51.5904,-0.1028,-17,'box'],["Manor House",51.5712,-0.0958,-20,'box'],["Finsbury Park",51.5642,-0.1065,-20,'box'],
+ ["Arsenal",51.5586,-0.1059,-20,'box'],["Holloway Road",51.5527,-0.1132,-20,'box'],["Caledonian Road",51.5481,-0.1188,-21,'box'],
+ ["King's Cross St. Pancras",51.5308,-0.1238,-26,'box'],["Russell Square",51.5230,-0.1244,-24,'box'],["Holborn",51.5174,-0.1200,-24,'box'],
+ ["Covent Garden",51.5129,-0.1243,-26,'box'],["Leicester Square",51.5113,-0.1281,-22,'box'],["Piccadilly Circus",51.5098,-0.1342,-26,'box'],
+ ["Green Park",51.5067,-0.1428,-24,'box'],["Hyde Park Corner",51.5027,-0.1527,-20,'box'],["Knightsbridge",51.5015,-0.1607,-20,'box'],
+ ["South Kensington",51.4941,-0.1738,-18,'box'],["Gloucester Road",51.4945,-0.1829,-15,'box'],["Earl's Court",51.4913,-0.1934,-12,'box'],
+ ["Barons Court",51.4905,-0.2139,-3,'box'],["Hammersmith",51.4936,-0.2251,0,'box'],["Turnham Green",51.4951,-0.2547,0,'box'],
+ ["Acton Town",51.5028,-0.2801,0,'box'],["South Ealing",51.5011,-0.3071,0,'box'],["Northfields",51.4995,-0.3142,0,'box'],
+ ["Boston Manor",51.4956,-0.3250,0,'box'],["Osterley",51.4813,-0.3522,0,'tower'],["Hounslow East",51.4733,-0.3564,0,'box'],
+ ["Hounslow Central",51.4713,-0.3665,0,'box'],["Hounslow West",51.4734,-0.3855,0,'box'],["Hatton Cross",51.4669,-0.4227,0,'box'],
+ ["Heathrow Terminals 2 & 3",51.4713,-0.4524,-12,'box'],["Heathrow Terminal 5",51.4720,-0.4900,-14,'box']
+];
+const lat0=51.52, lon0=-0.2, kx=111320*Math.cos(lat0*Math.PI/180), kz=110574;
+const stations = ST.map(([name,lat,lon,y,hall])=>({name,hall,pos:new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz)}));
+
+// ---------- renderer / scene ----------
+const SKY=new THREE.Color(0xbcd6ee), DARK=new THREE.Color(0x0e1013);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=SKY.clone(); scene.fog=new THREE.Fog(SKY.clone(),300,3000);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.2,5000);
+const hemi=new THREE.HemisphereLight(0xffffff,0x667766,2.2); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4e0,2.2); sun.position.set(300,500,200); scene.add(sun);
+const headlight=new THREE.PointLight(0xfff2d0,500,120,2); scene.add(headlight);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(90000,90000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x6f9a5a}));
+ground.position.y=-0.05; scene.add(ground);
+
+// ---------- track ----------
+const ctrl=[];
+stations.forEach((st,i)=>{
+  const a=stations[i-1]?.pos, b=stations[i+1]?.pos, p=st.pos;
+  const d=(a&&b)?b.clone().sub(a):b?b.clone().sub(p):p.clone().sub(a);
+  d.y=0; d.normalize();
+  if(i===0) ctrl.push(p.clone().addScaledVector(d,-220));
+  ctrl.push(p.clone().addScaledVector(d,-70),p.clone(),p.clone().addScaledVector(d,70));
+  if(i===stations.length-1) ctrl.push(p.clone().addScaledVector(d,220));
+});
+const curve=new THREE.CatmullRomCurve3(ctrl,false,'centripetal');
+curve.arcLengthDivisions=30000;
+const L=curve.getLength(), N=Math.round(L), ds=L/N;
+const P=curve.getSpacedPoints(N);
+const fi=s=>Math.min(Math.max(s/ds,0),P.length-1.001);
+const posAt=(s,o=new THREE.Vector3())=>{const f=fi(s),i=Math.floor(f);return o.lerpVectors(P[i],P[i+1],f-i)};
+const tanAt=(s,o=new THREE.Vector3())=>{const i=Math.floor(fi(s));return o.subVectors(P[i+1],P[i]).normalize()};
+const heading=t=>Math.atan2(-t.z,t.x);
+stations.forEach(st=>{let best=1e18,bi=0;P.forEach((p,i)=>{const d=p.distanceToSquared(st.pos);if(d<best){best=d;bi=i}});st.s=bi*ds});
+
+const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
+function railPts(off,y){const pts=[];for(let s=0;s<=L;s+=4){const p=posAt(s),r=right(tanAt(s));pts.push(p.addScaledVector(r,off).add(new THREE.Vector3(0,y,0)))}return pts}
+const railMat=new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.8,roughness:.4});
+[-0.72,0.72].forEach(o=>{const c=new THREE.CatmullRomCurve3(railPts(o,0.2));scene.add(new THREE.Mesh(new THREE.TubeGeometry(c,Math.round(L/2),0.07,4),railMat))});
+// ballast ribbon
+{const pos=[],idx=[];let k=0;for(let s=0;s<=L;s+=2){const p=posAt(s),r=right(tanAt(s));
+  [-1.7,1.7].forEach(o=>{const q=p.clone().addScaledVector(r,o);pos.push(q.x,q.y+0.05,q.z)});
+  if(k>0){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}k++}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x5a5550,side:THREE.DoubleSide})))}
+
+// tunnel rings + lamps
+{const near=s=>stations.some(st=>st.pos.y<-1&&Math.abs(st.s-s)<78);
+ const items=[];for(let s=5;s<L;s+=10){if(posAt(s).y<-1&&!near(s))items.push(s)}
+ const geo=new THREE.CylinderGeometry(3.6,3.6,10.2,16,1,true);
+ const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0x4a4640,side:THREE.BackSide}),items.length);
+ const lamp=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,.15,.4),new THREE.MeshBasicMaterial({color:0xfff2c8}),items.length);
+ const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
+ items.forEach((s,i)=>{const p=posAt(s),t=tanAt(s);q.setFromUnitVectors(Y,t);
+  m.compose(p.clone().add(new THREE.Vector3(0,1.4,0)),q,one);im.setMatrixAt(i,m);
+  const hq=new THREE.Quaternion().setFromAxisAngle(Y,heading(t));
+  m.compose(p.clone().add(new THREE.Vector3(0,4.3,0)),hq,one);lamp.setMatrixAt(i,m)});
+ scene.add(im,lamp)}
+
+// city blocks
+{const rnd=(()=>{let a=12345;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296})();
+ const cnt=Math.floor(L/20)*4,im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),cnt);
+ const m=new THREE.Matrix4(),c=new THREE.Color();let n=0;
+ for(let s=0;s<L&&n<cnt;s+=20)for(const side of [-1,1])for(let j=0;j<2;j++){
+   const p=posAt(s),r=right(tanAt(s));const central=p.x>-9000&&p.x<2000&&Math.abs(p.z)<4500;
+   const off=side*(45+rnd()*220),w=central?14+rnd()*26:8+rnd()*8,d=central?14+rnd()*26:8+rnd()*8,h=central?10+rnd()*35:5+rnd()*8;
+   const q=p.clone().addScaledVector(r,off);
+   m.compose(new THREE.Vector3(q.x,h/2,q.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*3),new THREE.Vector3(w,h,d));
+   im.setMatrixAt(n,m);c.setHSL(.05+rnd()*.06,.25+rnd()*.2,.38+rnd()*.25);im.setColorAt(n,c);n++}
+ im.count=n;scene.add(im)}
+
+// ---------- stations ----------
+function signCanvas(name){
+  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle='#003688';x.fillRect(0,226,1024,30);
+  x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
+  x.fillStyle='#003688';x.fillRect(20,92,200,52);
+  x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('UNDERGROUND',120,129);
+  let fs=96;x.font=`bold ${fs}px sans-serif`;while(x.measureText(name).width>720&&fs>30){fs-=4;x.font=`bold ${fs}px sans-serif`}
+  x.fillStyle='#1c1c1c';x.textAlign='left';x.textBaseline='middle';x.fillText(name,250,118);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+const brick=new THREE.MeshLambertMaterial({color:0x9b5b3e}), conc=new THREE.MeshLambertMaterial({color:0xcfcfc8});
+const glass=new THREE.MeshLambertMaterial({color:0xbfe3ff,emissive:0x335566});
+const mesh=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+
+function buildStation(st){
+  const g=new THREE.Group();g.position.copy(st.pos);g.rotation.y=heading(tanAt(st.s));
+  const ug=st.pos.y<-1, tex=signCanvas(st.name);
+  const plat=new THREE.MeshLambertMaterial({color:ug?0xb8b2a0:0x9a9a94}), edge=new THREE.MeshBasicMaterial({color:0xf2c800});
+  [-1,1].forEach(sd=>{
+    g.add(mesh(new THREE.BoxGeometry(140,.9,5),plat,0,.45,sd*4.5));
+    g.add(mesh(new THREE.BoxGeometry(140,.03,.4),edge,0,.91,sd*2.2));
+    for(let x=-60;x<=60;x+=30){const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tex}));
+      sg.position.set(x,2.9,sd*7.6);if(sd>0)sg.rotation.y=Math.PI;g.add(sg)}
+  });
+  if(ug){
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(9,9,140,28,1,true).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0xe6dfc9,side:THREE.BackSide}));
+    tube.position.y=2.5;g.add(tube);
+    [-3.5,3.5].forEach(z=>g.add(mesh(new THREE.BoxGeometry(130,.1,.6),new THREE.MeshBasicMaterial({color:0xfffbe8}),0,10.9,z)));
+  }else{
+    g.add(mesh(new THREE.BoxGeometry(100,.3,16),new THREE.MeshLambertMaterial({color:0x6a7a8a}),0,5.2,0));
+    for(let x=-40;x<=40;x+=20)[-7.5,7.5].forEach(z=>g.add(mesh(new THREE.BoxGeometry(.4,5,.4),new THREE.MeshLambertMaterial({color:0x4b5560}),x,2.7,z)));
+  }
+  // ticket hall (world ground level)
+  const hall=new THREE.Group();hall.position.set(0,-st.pos.y,24);g.add(hall);
+  const style=st.hall;
+  if(style==='drum'||style==='lantern'){
+    hall.add(mesh(new THREE.CylinderGeometry(9,9,6,32),brick,0,3,0));
+    hall.add(mesh(new THREE.CylinderGeometry(9.1,9.1,1.8,32),glass,0,3.2,0));
+    hall.add(mesh(new THREE.CylinderGeometry(10.8,10.8,.6,32),conc,0,6.3,0));
+    if(style==='drum')hall.add(mesh(new THREE.BoxGeometry(4,13,4),brick,0,12.5,0));
+    else{hall.add(mesh(new THREE.CylinderGeometry(2.6,2.6,5,16),glass,0,9,0));hall.add(mesh(new THREE.CylinderGeometry(3,3,.5,16),conc,0,11.7,0))}
+  }else if(style==='tower'){
+    hall.add(mesh(new THREE.BoxGeometry(16,7,10),brick,0,3.5,0));hall.add(mesh(new THREE.BoxGeometry(17,.6,11),conc,0,7.3,0));
+    hall.add(mesh(new THREE.BoxGeometry(5,17,5),brick,-4,8.5,0));hall.add(mesh(new THREE.BoxGeometry(3,.6,3),glass,-4,17.3,0));
+  }else{
+    hall.add(mesh(new THREE.BoxGeometry(16,6,10),brick,0,3,0));hall.add(mesh(new THREE.BoxGeometry(17,.6,11),conc,0,6.3,0));
+    hall.add(mesh(new THREE.BoxGeometry(12,1.6,.2),glass,0,2.5,5.1));
+  }
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));sp.scale.set(12,3,1);sp.position.set(0,-st.pos.y+18,24);g.add(sp);
+  scene.add(g);
+}
+stations.forEach(buildStation);
+
+// ---------- train ----------
+const CARS=6, CL=18;
+const cars=[];
+{const body=new THREE.MeshStandardMaterial({color:0xcfd3d8,metalness:.6,roughness:.35}),win=new THREE.MeshStandardMaterial({color:0x1a2330,roughness:.2}),band=new THREE.MeshBasicMaterial({color:0x003688}),red=new THREE.MeshBasicMaterial({color:0xdc241f});
+ for(let i=0;i<CARS;i++){const g=new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(17,2.9,2.6),body,0,2.05,0));
+  g.add(mesh(new THREE.BoxGeometry(16.2,.9,2.64),win,0,2.6,0));
+  g.add(mesh(new THREE.BoxGeometry(17.02,.25,2.62),band,0,1.75,0));
+  g.add(mesh(new THREE.BoxGeometry(17.02,.12,2.62),red,0,1.5,0));
+  g.rotation.order='YZX';scene.add(g);cars.push(g)}}
+
+// ---------- state / input ----------
+let s=stations[0].s, v=0, dir=1, doors=false, view=0, msg='';
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();toggleDoors()}
+  if(e.code==='KeyR')reverse();if(e.code==='KeyC')view=(view+1)%2});
+addEventListener('keyup',e=>keys[e.code]=false);
+const hold=(id,k)=>{const b=$(id);b.addEventListener('pointerdown',()=>keys[k]=true);['pointerup','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))};
+hold('bGo','KeyW');hold('bBrake','KeyS');$('bDoors').onclick=toggleDoors;$('bView').onclick=()=>view=(view+1)%2;
+
+const nearStation=()=>stations.reduce((b,st)=>Math.abs(st.s-s)<Math.abs(b.s-s)?st:b);
+function toggleDoors(){
+  if(v>0.3){msg='Stop the train first.';return}
+  const st=nearStation();
+  if(doors){doors=false;msg='Doors closed. Ready to depart.';return}
+  if(Math.abs(st.s-s)<30){doors=true;const off=(s-st.s)*dir;msg=`Mind the gap. ${st.name} - stopped ${Math.abs(off).toFixed(1)} m ${off>1?'past':off<-1?'short of':'on'} the mark.`}
+  else msg='Not at a platform.';
+}
+function reverse(){if(v>0.3){msg='Stop the train first.';return}if(doors){msg='Close the doors first.';return}dir*=-1;msg='Changed ends.'}
+const list=$('list');
+stations.forEach((st,i)=>{const d=document.createElement('div');d.textContent=st.name;d.onclick=()=>{s=st.s;v=0;doors=false;msg='Teleported to '+st.name;};list.appendChild(d);st._el=d});
+
+// ---------- loop ----------
+const tmp=new THREE.Vector3(),tt=new THREE.Vector3(),clock=new THREE.Clock();
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  const maxV=(keys.ShiftLeft||keys.ShiftRight)?50:30;
+  if(!doors){
+    if(keys.KeyW||keys.ArrowUp)v+=1.8*dt;
+    if(keys.KeyS||keys.ArrowDown)v-=3*dt;else if(!(keys.KeyW||keys.ArrowUp))v-=.15*dt;
+  }else v=0;
+  v=Math.min(Math.max(v,0),maxV);
+  s+=dir*v*dt;
+  const lo=stations[0].s-30,hi=stations[stations.length-1].s+30;
+  if(s<lo||s>hi){s=Math.min(Math.max(s,lo),hi);if(v>1)msg='Buffer stops!';v=0}
+
+  for(let i=0;i<CARS;i++){const cs=s+dir*((i-(CARS-1)/2)*CL);posAt(cs,tmp);tanAt(cs,tt);
+    cars[i].position.copy(tmp);cars[i].rotation.set(0,heading(tt),Math.asin(tt.y),'YZX')}
+  const headS=s+dir*(CARS*CL/2-1);
+  const underground=posAt(s).y<-1.5;
+  if(view===0){posAt(headS,tmp);tanAt(headS,tt).multiplyScalar(dir);
+    camera.position.set(tmp.x,tmp.y+2.7,tmp.z);camera.lookAt(tmp.x+tt.x*30,tmp.y+2.7+tt.y*30,tmp.z+tt.z*30)}
+  else{posAt(s-dir*75,tmp);camera.position.set(tmp.x,tmp.y+14,tmp.z);posAt(s,tt);camera.lookAt(tt.x,tt.y+2,tt.z)}
+  headlight.position.copy(camera.position);headlight.intensity=underground?700:0;
+  hemi.intensity=underground?1.1:2.2;sun.intensity=underground?0:2.2;
+  const fogC=underground?DARK:SKY;scene.background.copy(fogC);scene.fog.color.copy(fogC);
+  scene.fog.near=underground?10:300;scene.fog.far=underground?260:3000;
+  ground.visible=!underground||view===1;
+
+  $('speed').textContent=Math.round(v*3.6);
+  let ni=-1;stations.forEach((st,i)=>{const ahead=(st.s-s)*dir;if(ahead>-25&&(ni<0||ahead<(stations[ni].s-s)*dir))ni=i});
+  stations.forEach((st,i)=>st._el.classList.toggle('next',i===ni));
+  if(ni>=0){$('next').textContent=stations[ni].name;$('dist').textContent=Math.max(0,Math.round((stations[ni].s-s)*dir))+' m'}
+  else{$('next').textContent='End of the line';$('dist').textContent=''}
+  $('msg').textContent=msg;
+  renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+msg='Hold W to go. Stop at the platform, press Space.';
+frame();
+window.__game={get s(){return s},stations,L};
+</script>
 </body>
 </html>
