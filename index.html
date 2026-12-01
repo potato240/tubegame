@@ -78,17 +78,15 @@ ground.position.y=-0.05; scene.add(ground);
 
 // ---------- track (centreline; two lanes: dir +1 runs at -2 m, dir -1 at +2 m, i.e. left-hand running) ----------
 const LANE=2.0;
-const ctrl=[];
-stations.forEach((st,i)=>{
-  const a=stations[i-1]?.pos, b=stations[i+1]?.pos, p=st.pos;
-  const d=(a&&b)?b.clone().sub(a):b?b.clone().sub(p):p.clone().sub(a);
-  d.y=0; d.normalize();
-  if(i===0) ctrl.push(p.clone().addScaledVector(d,-260));
-  ctrl.push(p.clone().addScaledVector(d,-80),p.clone(),p.clone().addScaledVector(d,80));
-  if(i===LAST) ctrl.push(p.clone().addScaledVector(d,260));
+const dirs=stations.map((st,i)=>{const a=stations[i-1]?.pos,b=stations[i+1]?.pos,p=st.pos;
+  const d=(a&&b)?b.clone().sub(a):b?b.clone().sub(p):p.clone().sub(a);d.y=0;return d.normalize()});
+const curve=new THREE.CurvePath();
+stations.forEach((st,i)=>{const p=st.pos,d=dirs[i];
+  const a=p.clone().addScaledVector(d,i===0?-260:-80),b=p.clone().addScaledVector(d,i===LAST?260:80);
+  curve.add(new THREE.LineCurve3(a,b));
+  if(i<LAST){const q=stations[i+1].pos,e=dirs[i+1],s0=p.clone().addScaledVector(d,80),s1=q.clone().addScaledVector(e,-80),h=s0.distanceTo(s1)*.4;
+    curve.add(new THREE.CubicBezierCurve3(s0,s0.clone().addScaledVector(d,h),s1.clone().addScaledVector(e,-h),s1))}
 });
-const curve=new THREE.CatmullRomCurve3(ctrl,false,'centripetal');
-curve.arcLengthDivisions=30000;
 const L=curve.getLength(), N=Math.round(L), ds=L/N;
 const P=curve.getSpacedPoints(N);
 const fi=s=>Math.min(Math.max(s/ds,0),P.length-1.001);
