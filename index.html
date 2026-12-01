@@ -75,7 +75,7 @@ const ROUTES=[
 // ---------- renderer / scene ----------
 const SKY=new THREE.Color(0xbcd6ee), DARK=new THREE.Color(0x0e1013);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+let PR=Math.min(devicePixelRatio,1.5);const PRMAX=PR;renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -233,18 +233,19 @@ links.forEach(buildLink);
 
 // ---------- stations ----------
 function signCanvas(name,line){
-  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.scale(.5,.5);
   x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(0,226,1024,30);
   x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
   x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(20,92,200,52);
   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('UNDERGROUND',120,129);
   let fs=96;x.font=`bold ${fs}px sans-serif`;while(x.measureText(name).width>720&&fs>30){fs-=4;x.font=`bold ${fs}px sans-serif`}
   x.fillStyle='#1c1c1c';x.textAlign='left';x.textBaseline='middle';x.fillText(name,250,118);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-function textCanvas(text,bg,fg){
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t}
+let wayTex=null;
+function textCanvas(text,bg,fg){if(wayTex)return wayTex;
   const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
   x.fillStyle=bg;x.fillRect(0,0,512,128);x.fillStyle=fg;x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,68);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;wayTex=t;return t}
 function gable(len,w,h){const sh=new THREE.Shape([new THREE.Vector2(-w/2,0),new THREE.Vector2(w/2,0),new THREE.Vector2(0,h)]);
   const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});g.translate(0,0,-len/2);g.rotateY(Math.PI/2);return g}
 
@@ -283,14 +284,16 @@ function buildHall(style){
   return h}
 
 const PL=70, EDGE=3.5, PW=8.2;
+const signGeo=new THREE.PlaneGeometry(6,1.5),wayGeo=new THREE.PlaneGeometry(4,1.2);let wayMat=null;
 const isUG=st=>st.pos.y<=-13;
 function buildStation(st,i){
   const g=new THREE.Group();g.position.copy(st.pos);g.rotation.y=heading(dirs[i]);
   const ug=isUG(st),tex=signCanvas(st.name,st.line),A=o=>{g.add(o);return o};
+  const signMat=new THREE.MeshBasicMaterial({map:tex});
   const platMat=L3(ug?st.col:0x9a9a94);
   [-1,1].forEach(sd=>{
     A(mesh(box(PL*2,.9,PW-EDGE),platMat,0,.45,sd*(PW+EDGE)/2));A(mesh(box(PL*2,.03,.4),M.yellow,0,.91,sd*(EDGE+.2)));
-    for(let x=-60;x<=60;x+=30){const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tex}));
+    for(let x=-60;x<=60;x+=30){const sg=new THREE.Mesh(signGeo,signMat);
       sg.position.set(x,3.2,sd*(PW-.3));if(sd>0)sg.rotation.y=Math.PI;A(sg)}
     [-45,-15,35].forEach(x=>A(mesh(box(2.6,.5,.6),M.dark,x,1.15,sd*(PW-.6))));
   });
@@ -307,11 +310,19 @@ function buildStation(st,i){
   A(mesh(box(4,.3,2*PW),M.deck,0,6.05,0));[-1,1].forEach(sd=>A(mesh(box(4,1,.1),M.steel,0,6.7,sd*PW)));
   [-1,1].forEach(sd=>{for(let k=0;k<12;k++)A(mesh(box(1,.3,3),M.deck,13.5-k,.9+(k+1)*.4417-.15,sd*6.7));
     A(mesh(box(12,.08,.08),M.steel,8,3.9,sd*(PW-.1)).rotateZ(-Math.atan2(5.3,12)))});
-  [-1,1].forEach(sd=>{const w=A(mesh(new THREE.PlaneGeometry(4,1.2),new THREE.MeshBasicMaterial({map:textCanvas('WAY OUT  →','#0a7a3a','#fff')}),PL-1,3.3,sd*4.9));w.rotation.y=Math.PI/2});
+  [-1,1].forEach(sd=>{wayMat=wayMat||new THREE.MeshBasicMaterial({map:textCanvas('WAY OUT  →','#0a7a3a','#fff')});const w=A(mesh(wayGeo,wayMat,PL-1,3.3,sd*4.9));w.rotation.y=Math.PI/2});
   const hall=buildHall(st.style);hall.position.set(0,-st.pos.y,24);g.add(hall);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));sp.scale.set(12,3,1);sp.position.set(0,-st.pos.y+24,24);g.add(sp);
   scene.add(g);st.group=g}
+function mergeStatic(g){
+  g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),by=new Map(),kill=[];
+  g.traverse(o=>{if(o.isMesh&&!o.isSprite){let gm=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+    gm.applyMatrix4(inv.clone().multiply(o.matrixWorld));for(const k of Object.keys(gm.attributes))if(!['position','normal','uv'].includes(k))gm.deleteAttribute(k);
+    gm.clearGroups();if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(gm);kill.push(o)}});
+  kill.forEach(o=>o.parent.remove(o));
+  by.forEach((arr,mat)=>g.add(new THREE.Mesh(mergeGeometries(arr),mat)));}
 stations.forEach(buildStation);
+stations.forEach(st=>mergeStatic(st.group));
 
 // ---------- train car model (silver body, red sliding doors, curved roof, interior) ----------
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
@@ -350,7 +361,12 @@ function makeCar(j,tr){
     const sx=j===0?-1:1;
     root.add(mesh(box(.14,2.1,1.0),mats.body,sx*8.5,1.95,0));root.add(mesh(box(.06,.8,1.9),mats.glass,sx*8.55,2.35,0));
     [-.7,.7].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*8.58,1.3,z)))}
+  const moving=new Set(leaves.map(l=>l[0]));
+  root.children.forEach(c=>{if(!moving.has(c)){c.updateMatrix();c.matrixAutoUpdate=false}});
   scene.add(root);return {root,leaves}}
+
+// freeze everything built so far (the scenery never moves), which makes each frame much cheaper
+scene.children.slice().forEach(o=>{o.updateMatrixWorld(true);o.traverse(c=>{c.updateMatrix();c.matrixAutoUpdate=false});o.matrixWorldAutoUpdate=false});
 
 // ---------- trains, with station-lane blocks so none overlap ----------
 const trains=[],occ=new Map();
@@ -466,13 +482,18 @@ function movePlayer(dt){
 // ---------- loop ----------
 const clock=new THREE.Clock(),wp=new THREE.Vector3();
 function simulate(dt){trains.forEach(t=>updateTrain(t,dt))}
+let accT=0,accN=0;
 function frame(){
-  const dt=Math.min(clock.getDelta(),.05);
+  const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
+  accT+=rawDt;accN++;
+  if(accN>=45){const avg=accT/accN;accT=0;accN=0;
+    if(avg>.026&&PR>.6){PR=Math.max(.6,PR-.15);renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight)}
+    else if(avg<.015&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight)}}
   simulate(dt);movePlayer(dt);
   const anchor=window.__cam?scene:pl.mode==='train'?pl.tr.cars[pl.ci].root:curStation().group;
   if(camera.parent!==anchor)anchor.add(camera);
   if(window.__cam){camera.position.copy(window.__cam.p);camera.lookAt(window.__cam.l)}else{camera.position.set(pl.x,pl.y+1.65,pl.z);camera.rotation.set(pl.pitch,pl.yaw,0)}
-  camera.updateWorldMatrix(true,false);camera.getWorldPosition(wp);
+  camera.updateWorldMatrix(true,true);camera.getWorldPosition(wp);
   const under=wp.y<-1.5;
   glow.intensity=under?(pl.mode==='train'?15:150):0;hemi.intensity=under?1.3:2.2;sun.intensity=under?0:2.2;
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
@@ -496,7 +517,7 @@ function frame(){
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
-window.__game={pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE};
+window.__game={pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
 </script>
 </body>
 </html>
