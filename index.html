@@ -306,6 +306,16 @@ const railMat=new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.8,roughn
 const rnd=(()=>{let a=12345;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296})();
 const cityGeo=box(1,1,1),cityMat=new THREE.MeshLambertMaterial({color:0xffffff});
 const up=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
+// keep city blocks off every line's surface track, platforms and ticket halls
+const CELL=100,busy=new Map(),CLEAR=22;
+function markBusy(x,z,r){const k=Math.floor(x/CELL)+','+Math.floor(z/CELL);if(!busy.has(k))busy.set(k,[]);busy.get(k).push([x,z,r])}
+function blocked(q,r){const cx=Math.floor(q.x/CELL),cz=Math.floor(q.z/CELL);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [x,z,e] of busy.get((cx+i)+','+(cz+j))||[])if(Math.hypot(q.x-x,q.z-z)<r+e)return true;
+  return false}
+links.forEach(L=>{for(let k=0;k<L.P.length;k+=5){const p=L.P[k];if(p.y>-13)markBusy(p.x,p.z,CLEAR)}});
+stations.forEach((st,i)=>{const d=dirs[i],r=right(d),p=st.pos;
+  if(p.y>-13)for(let a=-75;a<=75;a+=10)markBusy(p.x+d.x*a,p.z+d.z*a,CLEAR);
+  markBusy(p.x+r.x*24,p.z+r.z*24,26)});
 function buildLink(L){
   const {P,len,ds}=L,A=stations[L.a],B=stations[L.b];
   const tubes=[];
@@ -335,6 +345,7 @@ function buildLink(L){
    for(let s=10;s<len;s+=20)for(const side of [-1,1])for(let j=0;j<2;j++){
      const p=L.at(s),r=right(L.tan(s)),central=p.x>-9000&&p.x<2000&&Math.abs(p.z)<4500;
      const off=side*(60+rnd()*220),w=central?14+rnd()*26:8+rnd()*8,d=central?14+rnd()*26:8+rnd()*8,h=central?10+rnd()*35:5+rnd()*8,q=p.clone().addScaledVector(r,off);
+     if(blocked(q,Math.hypot(w,d)/2))continue;
      list.push([q,w,h,d,rnd()*3,.05+rnd()*.06,.25+rnd()*.2,.38+rnd()*.25])}
    const im=new THREE.InstancedMesh(cityGeo,cityMat,list.length);
    list.forEach(([q,w,h,d,a,hh,ss,ll],k)=>{m.compose(new THREE.Vector3(q.x,h/2,q.z),new THREE.Quaternion().setFromAxisAngle(up,a),new THREE.Vector3(w,h,d));im.setMatrixAt(k,m);c.setHSL(hh,ss,ll);im.setColorAt(k,c)});
