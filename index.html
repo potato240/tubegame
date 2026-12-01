@@ -328,11 +328,11 @@ stations.forEach(st=>mergeStatic(st.group));
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
 const mats={
   body:new THREE.MeshStandardMaterial({color:0xc9cdd1,metalness:.55,roughness:.4}),roof:new THREE.MeshStandardMaterial({color:0xaeb3b8,metalness:.5,roughness:.45}),
-  glass:new THREE.MeshStandardMaterial({color:0x14202e,roughness:.15,metalness:.3}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),
+  glass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,metalness:.1,transparent:true,opacity:.18,depthWrite:false}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),
   dark:new THREE.MeshStandardMaterial({color:0x15171a,roughness:.8}),seat:new THREE.MeshStandardMaterial({color:0x213b8f,roughness:.9}),
   pole:new THREE.MeshBasicMaterial({color:0xf2c800}),lamp:new THREE.MeshBasicMaterial({color:0xfffbe8}),
   floor:new THREE.MeshStandardMaterial({color:0x4a4a52,side:THREE.DoubleSide}),ceil:new THREE.MeshStandardMaterial({color:0xe8ebee,side:THREE.DoubleSide}),
-  door:new THREE.MeshStandardMaterial({color:0xdc241f,metalness:.3,roughness:.4}),doorGlass:new THREE.MeshStandardMaterial({color:0x14202e,roughness:.15})};
+  door:new THREE.MeshStandardMaterial({color:0xdc241f,metalness:.3,roughness:.4}),doorGlass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,transparent:true,opacity:.18,depthWrite:false})};
 const carGeo=(()=>{
   const parts={};const part=(k,g,x,y,z)=>{g.translate(x,y,z);(parts[k]||(parts[k]=[])).push(g)};
   const bx=(k,w,h,d,x,y,z)=>part(k,box(w,h,d),x,y,z);
