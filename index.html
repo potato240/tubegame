@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -226,6 +226,12 @@ const oseq=(...ks)=>ks.map(k=>OK[k]);
 const ROUTES_O=[{name:'Paddington (loop)',line:'O',n:3,seq:oseq('hmc','gor','sbm','wol','lat','lad','wbp','roa','pdh','edc','bkc','gps','eus','kxc','far','barb','moo','lsc','ald','twc','mnc','cnc','mhc','blc','tec','emc','wsc','sjc','vcc','slc','skc','grc','hkc','nhc','bwc','pdc')}];
 ROUTES.push(...ROUTES_O);
 computeDirs(ROUTES_O);
+// ----- Waterloo & City line (two stations, beside the Bakerloo Waterloo and Central Bank nodes) -----
+const WK={};
+addNodes([['wtw','Waterloo',0,0,-22,'glass',0xcfe8e0,BK.wat],['bkw','Bank',0,0,-22,'portland',0xcfe8e0,CK.ban]],'W',WK);
+const ROUTES_W=[{name:'Bank',line:'W',n:1,seq:[WK.wtw,WK.bkw]}];
+ROUTES.push(...ROUTES_W);
+computeDirs(ROUTES_W);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -518,7 +524,7 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
