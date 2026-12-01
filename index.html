@@ -567,30 +567,48 @@ function paint(g,hex){const n=g.attributes.position.count,c=new THREE.Color(hex)
   for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
 const bxp=(arr,w,h,d,x,y,z,hex)=>{const g=box(w,h,d);g.translate(x,y,z);arr.push(paint(g,hex))};
 const carCache={};
+// liveries: ordinary tube stock, plus the full-size Elizabeth line and Thameslink trains (white, black window band, shaped cab)
+const TUBE={body:COL.body,low:COL.body,pillar:COL.body,door:COL.door,seat:COL.seat,roof:COL.roof,nose:null};
+const STYLES={E:{body:0xf4f4f6,low:0xf4f4f6,pillar:0x17181c,door:0x6950a1,seat:0x6950a1,roof:0x55565e,nose:0x17181c},
+  T:{body:0xe9ebee,low:0x1f3566,pillar:0x17181c,door:0xe6358c,seat:0x2a6f8a,roof:0x8a9098,nose:0xf5c518}};
+const NOSE=1.5;
+const merge=arr=>mergeGeometries(arr.map(g=>g.index?g.toNonIndexed():g));
 function carGeoFor(line,j){
   const key=line+(j===0?'0':j===CARS-1?'5':'m');if(carCache[key])return carCache[key];
-  const op=[],gl=[],lc=LINES[line].hex;
+  const op=[],gl=[],lc=LINES[line].hex,st=STYLES[line]||TUBE;
   [-1,1].forEach(sz=>{
-    bxp(op,17,.3,.12,0,.75,sz*1.3,COL.body);bxp(op,17,.28,.13,0,2.84,sz*1.3,lc);
+    bxp(op,17,.3,.12,0,.75,sz*1.3,st.low);bxp(op,17,.28,.13,0,2.84,sz*1.3,lc);
     SEGS.forEach(([a,b])=>{const w=b-a,cx=(a+b)/2;
-      bxp(op,w,.6,.12,cx,1.2,sz*1.3,COL.body);bxp(gl,w-.2,1.2,.05,cx,2.1,sz*1.285,COL.glass);
-      bxp(op,.12,1.2,.12,a+.06,2.1,sz*1.3,COL.body);bxp(op,.12,1.2,.12,b-.06,2.1,sz*1.3,COL.body);
-      const sw=w-.4;if(sw>1){bxp(op,sw,.4,.6,cx,1.15,sz*.95,COL.seat);bxp(op,sw,.55,.1,cx,1.6,sz*1.18,COL.seat)}});
+      bxp(op,w,.6,.12,cx,1.2,sz*1.3,st.low);bxp(gl,w-.2,1.2,.05,cx,2.1,sz*1.285,COL.glass);
+      bxp(op,.12,1.2,.12,a+.06,2.1,sz*1.3,st.pillar);bxp(op,.12,1.2,.12,b-.06,2.1,sz*1.3,st.pillar);
+      if(st.nose!==null){bxp(op,w,.1,.14,cx,1.55,sz*1.3,st.pillar);bxp(op,w,.12,.14,cx,2.66,sz*1.3,st.pillar)}
+      const sw=w-.4;if(sw>1){bxp(op,sw,.4,.6,cx,1.15,sz*.95,st.seat);bxp(op,sw,.55,.1,cx,1.6,sz*1.18,st.seat)}});
     DC.forEach(dc=>[-1,1].forEach(sx=>{const p=new THREE.CylinderGeometry(.035,.035,2.1,8);p.translate(dc+sx*.85,1.95,sz*.8);op.push(paint(p,COL.pole))}));
   });
-  [-1,1].forEach(sx=>{[-1,1].forEach(sz=>bxp(op,.12,2.1,.8,sx*8.5,1.95,sz*.9,COL.body));bxp(op,.12,.25,1.0,sx*8.5,2.9,0,COL.body)});
+  [-1,1].forEach(sx=>{[-1,1].forEach(sz=>bxp(op,.12,2.1,.8,sx*8.5,1.95,sz*.9,st.body));bxp(op,.12,.25,1.0,sx*8.5,2.9,0,st.body)});
   bxp(op,17,.1,2.6,0,.85,0,COL.floor);bxp(op,17,.05,2.6,0,3.0,0,COL.ceil);bxp(op,15,.03,.35,0,2.96,0,COL.lamp);
-  const rf=new THREE.CylinderGeometry(1.3,1.3,17,20,1,false,0,Math.PI).rotateZ(Math.PI/2);rf.scale(1,.28,1);rf.translate(0,2.98,0);op.push(paint(rf,COL.roof));
+  const rf=new THREE.CylinderGeometry(1.3,1.3,17,20,1,false,0,Math.PI).rotateZ(Math.PI/2);rf.scale(1,st.nose!==null?.4:.28,1);rf.translate(0,2.98,0);op.push(paint(rf,st.roof));
   if(j<CARS-1)bxp(op,1.1,2.3,2.2,9,1.95,0,COL.dark);
-  if(j===0||j===CARS-1){const sx=j===0?-1:1;bxp(op,.14,2.1,1.0,sx*8.5,1.95,0,COL.body);bxp(gl,.06,.8,1.9,sx*8.55,2.35,0,COL.glass)}
-  return carCache[key]={op:mergeGeometries(op),gl:mergeGeometries(gl)}}
-const leafGeo={};
-[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const arr=[];DC.forEach(dc=>{bxp(arr,.65,1.8,.06,dc+sl*.325,1.8,sz*1.36,COL.door);bxp(arr,.4,.75,.07,dc+sl*.325,2.2,sz*1.36,COL.dglass)});leafGeo[sz+'|'+sl]=mergeGeometries(arr)}));
+  if(j===0||j===CARS-1){
+    const sx=j===0?-1:1;bxp(op,.14,2.1,1.0,sx*8.5,1.95,0,st.body);
+    if(st.nose===null)bxp(gl,.06,.8,1.9,sx*8.55,2.35,0,COL.glass);
+    else{ // streamlined cab: side profile pushed out beyond the car end, with a raked windscreen
+      const prof=new THREE.Shape([[0,.6],[NOSE,.6],[NOSE,1.5],[.55,3.2],[0,3.35]].map(([x,y])=>new THREE.Vector2(x,y)));
+      const n=new THREE.ExtrudeGeometry(prof,{depth:2.6,bevelEnabled:false});n.translate(0,0,-1.3);if(sx<0)n.rotateY(Math.PI);n.translate(sx*8.5,0,0);op.push(paint(n,st.nose));
+      const ws=box(.06,1.45,2.2);ws.rotateZ(sx*Math.atan2(NOSE-.55,1.7));ws.translate(sx*(8.5+(NOSE+.55)/2+.04),2.37,0);op.push(paint(ws,0x0b1118));
+      bxp(op,.1,.14,2.62,sx*(8.5+NOSE),1.45,0,lc)}
+  }
+  return carCache[key]={op:merge(op),gl:merge(gl)}}
+const leafCache={};
+function leavesFor(line){
+  const col=(STYLES[line]||TUBE).door;if(leafCache[col])return leafCache[col];const out={};
+  [-1,1].forEach(sz=>[-1,1].forEach(sl=>{const arr=[];DC.forEach(dc=>{bxp(arr,.65,1.8,.06,dc+sl*.325,1.8,sz*1.36,col);bxp(arr,.4,.75,.07,dc+sl*.325,2.2,sz*1.36,COL.dglass)});out[sz+'|'+sl]=merge(arr)}));
+  return leafCache[col]=out}
 function makeCar(j,tr){
   const root=new THREE.Group();root.rotation.order='YZX';
-  const cg=carGeoFor(tr.route.line,j);root.add(new THREE.Mesh(cg.op,matOpaque),new THREE.Mesh(cg.gl,matGlass));
-  const leaves=[];[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(leafGeo[sz+'|'+sl],matDoor);root.add(m);leaves.push([m,sl])}));
-  if(j===0||j===CARS-1){const sx=j===0?-1:1;[-.7,.7].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*8.58,1.3,z)))}
+  const line=tr.route.line,cg=carGeoFor(line,j),lg=leavesFor(line);root.add(new THREE.Mesh(cg.op,matOpaque),new THREE.Mesh(cg.gl,matGlass));
+  const leaves=[];[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(lg[sz+'|'+sl],matDoor);root.add(m);leaves.push([m,sl])}));
+  if(j===0||j===CARS-1){const sx=j===0?-1:1,lx=STYLES[line]?8.5+NOSE+.02:8.58;[-.8,.8].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*lx,STYLES[line]?1.15:1.3,z)))}
   const moving=new Set(leaves.map(l=>l[0]));
   root.children.forEach(c=>{if(!moving.has(c)){c.updateMatrix();c.matrixAutoUpdate=false}});
   root.userData.line=tr.route.line;scene.add(root);return {root,leaves}}
