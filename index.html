@@ -321,9 +321,29 @@ addNodes([
  tz('thr','Three Bridges',51.1169,-0.1612),tz('blc2','Balcombe',51.0556,-0.1370),tz('hwh','Haywards Heath',51.0050,-0.1052),tz('wiv','Wivelsfield',50.9636,-0.1210),
  tz('bgh','Burgess Hill',50.9535,-0.1277),tz('hsk2','Hassocks',50.9246,-0.1460),tz('ppk','Preston Park',50.8469,-0.1550),tz('btn','Brighton',50.8292,-0.1413,0,'sweep')
 ],'T',TK);
-const ROUTES_T=[{name:'Brighton',line:'T',n:5,seq:Object.values(TK)}];
+const ROUTES_T=[{name:'Brighton',line:'T',n:3,seq:Object.values(TK)}];
 ROUTES.push(...ROUTES_T);
 computeDirs(ROUTES_T);
+// ----- Thameslink branches -----
+const branch=(id,list)=>{const rows=list.split(';').map((r,i)=>{const [n,a,o]=r.split('|');return tz(id+i,n,+a,+o)});addNodes(rows,'T',TK);return rows.map(r=>TK[r[0]])};
+const T_cam=branch('tcam',"Cambridge|52.1940|0.1374;Foxton|52.1189|0.0565;Shepreth|52.1143|0.0314;Meldreth|52.0905|0.0090;Royston|52.0530|-0.0268;Ashwell & Morden|52.0303|-0.1096;Baldock|51.9929|-0.1874;Letchworth Garden City|51.9796|-0.2292");
+const T_pet=branch('tpet',"Peterborough|52.5747|-0.2502;Huntingdon|52.3289|-0.1924;St Neots|52.2315|-0.2474;Sandy|52.1247|-0.2810;Biggleswade|52.0846|-0.2610;Arlesey|52.0260|-0.2663");
+const T_gn=branch('tgn',"Hitchin|51.9533|-0.2630;Stevenage|51.9017|-0.2070;Knebworth|51.8665|-0.1874;Welwyn North|51.8233|-0.1921;Welwyn Garden City|51.8012|-0.2042;Hatfield|51.7639|-0.2154;Welham Green|51.7364|-0.2106;Brookmans Park|51.7210|-0.2045;Potters Bar|51.6970|-0.1925;Hadley Wood|51.6685|-0.1763;New Barnet|51.6486|-0.1729;Oakleigh Park|51.6377|-0.1663;New Southgate|51.6141|-0.1430;Alexandra Palace|51.5980|-0.1197;Hornsey|51.5865|-0.1120;Harringay|51.5773|-0.1051;Finsbury Park|51.5642|-0.1065");
+const T_sut=branch('tsut',"Elephant & Castle|51.4943|-0.1001;Loughborough Junction|51.4663|-0.1022;Herne Hill|51.4533|-0.1021;Tulse Hill|51.4398|-0.1051;Streatham|51.4258|-0.1315;Mitcham Eastfields|51.4077|-0.1546;Mitcham Junction|51.3929|-0.1577;Hackbridge|51.3779|-0.1538;Carshalton|51.3685|-0.1664;Sutton|51.3595|-0.1912;West Sutton|51.3658|-0.2053;Sutton Common|51.3749|-0.1963;St Helier|51.3899|-0.1987;Morden South|51.3960|-0.1993;South Merton|51.4030|-0.2052;Wimbledon Chase|51.4096|-0.2140;Wimbledon|51.4214|-0.2064");
+const T_sev=branch('tsev',"Denmark Hill|51.4682|-0.0893;Peckham Rye|51.4700|-0.0694;Nunhead|51.4668|-0.0524;Crofton Park|51.4552|-0.0365;Catford|51.4444|-0.0263;Bellingham|51.4330|-0.0193;Beckenham Hill|51.4245|-0.0159;Ravensbourne|51.4141|-0.0076;Shortlands|51.4057|0.0018;Bromley South|51.4000|0.0174;Bickley|51.4001|0.0452;St Mary Cray|51.3947|0.1064;Swanley|51.3934|0.1692;Eynsford|51.3627|0.2044;Shoreham|51.3322|0.1890;Otford|51.3132|0.1968;Bat & Ball|51.2896|0.1944;Sevenoaks|51.2769|0.1817");
+const T_rai=branch('trai',"Deptford|51.4788|-0.0262;Greenwich|51.4781|-0.0142;Maze Hill|51.4826|0.0030;Westcombe Park|51.4842|0.0184;Charlton|51.4868|0.0315;Woolwich Dockyard|51.4911|0.0546;Woolwich Arsenal|51.4899|0.0692;Plumstead|51.4897|0.0845;Abbey Wood|51.4908|0.1214;Slade Green|51.4677|0.1905;Dartford|51.4474|0.2193;Stone Crossing|51.4513|0.2638;Greenhithe|51.4504|0.2800;Swanscombe|51.4490|0.3096;Northfleet|51.4458|0.3243;Gravesend|51.4413|0.3668;Higham|51.4265|0.4663;Strood|51.3969|0.5003;Rochester|51.3855|0.5101;Chatham|51.3804|0.5213;Gillingham|51.3866|0.5498;Rainham|51.3663|0.6112");
+const T_hrs=branch('thrs',"Crawley|51.1121|-0.1867;Ifield|51.1156|-0.2147;Faygate|51.0959|-0.2631;Littlehaven|51.0797|-0.3079;Horsham|51.0660|-0.3191");
+const tk=(...ks)=>ks.map(k=>TK[k]);
+const toStPancras=tk('stpx','frt','ctl','blt'), spine=tk('bdf','flw','hlt','lea','lut','lap','hpd','sab','rad','els','mhb','hdn','crk','whm','ktt');
+const toBridge=[...toStPancras,TK.lbt], south=tk('ecr','cou','mer','rdh','eaw','slf','hor2','gat','thr');
+const ROUTES_TB=[
+ {name:'Brighton',line:'T',n:2,seq:[...T_cam,...T_gn,...toBridge,...south,...tk('blc2','hwh','wiv','bgh','hsk2','ppk','btn')]},
+ {name:'Horsham',line:'T',n:2,seq:[...T_pet,...T_gn,...toBridge,...south,...T_hrs]},
+ {name:'Wimbledon (Sutton loop)',line:'T',n:2,seq:[...spine.slice(7),...toStPancras,...T_sut]},
+ {name:'Sevenoaks',line:'T',n:2,seq:[...spine.slice(7),...toStPancras,T_sut[0],...T_sev]},
+ {name:'Rainham',line:'T',n:2,seq:[...spine.slice(4),...toBridge,...T_rai]}];
+ROUTES.push(...ROUTES_TB);
+computeDirs(ROUTES_TB);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
