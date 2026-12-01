@@ -531,9 +531,15 @@ function ensureLink(L){const n=scene.children.length;buildLink(L);L.objs=scene.c
 function signCanvas(name,line){
   const c=document.createElement('canvas');c.width=384;c.height=96;const x=c.getContext('2d');x.scale(.375,.375);
   x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=LINES[line].css;x.fillRect(0,226,1024,30);
+  if(line==='S'){ // National Rail double arrow
+    x.save();x.translate(24,56);x.scale(3.1,3.1);x.strokeStyle='#dc241f';x.lineWidth=6;x.lineJoin='miter';x.beginPath();
+    for(const [x1,y1,x2,y2] of [[0,13,62,13],[0,26,62,26],[16,1,41,14],[21,13,41,26],[21,25,46,38]]){x.moveTo(x1,y1);x.lineTo(x2,y2)}
+    x.stroke();x.restore();
+  }else{
   x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
   x.fillStyle=LINES[line].css;x.fillRect(20,92,200,52);
   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('UNDERGROUND',120,129);
+  }
   let fs=96;x.font=`bold ${fs}px sans-serif`;while(x.measureText(name).width>720&&fs>30){fs-=4;x.font=`bold ${fs}px sans-serif`}
   x.fillStyle='#1c1c1c';x.textAlign='left';x.textBaseline='middle';x.fillText(name,250,118);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t}
