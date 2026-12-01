@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -170,6 +170,62 @@ ST_B.forEach(([k,name,lat,lon,y,style,col,base])=>{
 const ROUTES_B=[{name:'Elephant & Castle',line:'B',n:5,seq:ST_B.map(r=>BK[r[0]])}];
 ROUTES.push(...ROUTES_B);
 computeDirs(ROUTES_B);
+// ----- Central line and Circle line: own station nodes, stacked 45 m beside any node they share a place with -----
+function addNodes(list,line,map){
+  list.forEach(([k,name,lat,lon,y,style,col,base])=>{
+    let p;
+    if(base!==undefined){p=stations[base].pos.clone().addScaledVector(right(dirs[base]),45);p.y=y}
+    else p=new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz);
+    map[k]=stations.length;stations.push({name,style,col,line,pos:p});dirs.push(null)})}
+const CC=0xd8c9c0, CK={};
+addNodes([
+ ['epp','Epping',51.6937,0.1139,0,'holden',CC],['thb','Theydon Bois',51.6717,0.1033,0,'victorian',CC],['deb','Debden',51.6455,0.0838,0,'holden',CC],
+ ['lou','Loughton',51.6412,0.0551,0,'holden',CC],['buh','Buckhurst Hill',51.6266,0.0471,0,'victorian',CC],['woo','Woodford',51.6069,0.0341,0,'victorian',CC],
+ ['sow','South Woodford',51.5918,0.0275,0,'victorian',CC],['sna','Snaresbrook',51.5806,0.0213,0,'victorian',CC],['lst2','Leytonstone',51.5683,0.0083,-14,'victorian',CC],
+ ['ley','Leyton',51.5566,-0.0053,-14,'victorian',CC],['str','Stratford',51.5416,-0.0042,-18,'glass',CC],['mil2','Mile End',51.5251,-0.0332,-16,'victorian',CC,DK.mil],
+ ['bet','Bethnal Green',51.5270,-0.0549,-18,'victorian',CC],['lvs','Liverpool Street',51.5178,-0.0823,-20,'glass',CC],['ban','Bank',51.5133,-0.0886,-22,'portland',CC],
+ ['stp2',"St. Paul's",51.5146,-0.0973,-20,'portland',CC],['cha','Chancery Lane',51.5185,-0.1111,-22,'portland',CC],['hol2','Holborn',51.5174,-0.1200,-24,'green',CC,14],
+ ['tcr','Tottenham Court Road',51.5165,-0.1310,-20,'glass',CC],['oxc2','Oxford Circus',51.5152,-0.1415,-22,'green',CC,BK.oxc],['bos','Bond Street',51.5142,-0.1494,-22,'glass',CC],
+ ['mar2','Marble Arch',51.5136,-0.1586,-20,'portland',CC],['lag','Lancaster Gate',51.5119,-0.1756,-18,'holden',CC],['que','Queensway',51.5107,-0.1877,-18,'holden',CC],
+ ['nhg2','Notting Hill Gate',51.5094,-0.1967,-18,'victorian',CC,DK.nhg],['hpk','Holland Park',51.5075,-0.2060,-16,'holden',CC],['sbu',"Shepherd's Bush",51.5046,-0.2187,-16,'glass',CC],
+ ['whc','White City',51.5121,-0.2243,0,'holden',CC],['eac','East Acton',51.5168,-0.2475,0,'holden',CC],['nac','North Acton',51.5235,-0.2597,0,'holden',CC],
+ ['wac','West Acton',51.5188,-0.2810,0,'holden',CC],['ebc','Ealing Broadway',51.5150,-0.3017,0,'glass',CC,DK.ebw],
+ ['hal','Hanger Lane',51.5302,-0.2933,0,'holden',CC],['per','Perivale',51.5366,-0.3232,0,'holden',CC],['gre','Greenford',51.5423,-0.3456,0,'holden',CC],
+ ['nor','Northolt',51.5483,-0.3687,0,'holden',CC],['sru','South Ruislip',51.5569,-0.3988,0,'holden',CC],['rug','Ruislip Gardens',51.5606,-0.4103,0,'holden',CC],
+ ['wru','West Ruislip',51.5696,-0.4376,0,'holden',CC],
+ ['rov','Roding Valley',51.6170,0.0439,0,'victorian',CC],['chi','Chigwell',51.6177,0.0755,0,'holden',CC],['gra','Grange Hill',51.6130,0.0923,0,'holden',CC],
+ ['hai','Hainault',51.6030,0.0934,0,'holden',CC],['fai','Fairlop',51.5960,0.0912,0,'holden',CC],['bar2','Barkingside',51.5856,0.0887,0,'holden',CC],
+ ['nwp','Newbury Park',51.5756,0.0899,0,'holden',CC],['gan','Gants Hill',51.5765,0.0663,-18,'portland',CC],['red','Redbridge',51.5763,0.0454,-14,'holden',CC],
+ ['wan','Wanstead',51.5775,0.0288,-14,'holden',CC]
+],'C',CK);
+const cseq=(...ks)=>ks.map(k=>CK[k]);
+const centralMain=cseq('epp','thb','deb','lou','buh','woo','sow','sna','lst2','ley','str','mil2','bet','lvs','ban','stp2','cha','hol2','tcr','oxc2','bos','mar2','lag','que','nhg2','hpk','sbu','whc','eac','nac');
+const ROUTES_C=[
+ {name:'Ealing Broadway',line:'C',n:3,seq:[...centralMain,...cseq('wac','ebc')]},
+ {name:'West Ruislip',line:'C',n:3,seq:[...centralMain,...cseq('hal','per','gre','nor','sru','rug','wru')]},
+ {name:'Ealing Broadway (via Hainault)',line:'C',n:3,seq:[...cseq('rov','chi','gra','hai','fai','bar2','nwp','gan','red','wan','lst2','ley','str','mil2','bet','lvs','ban','stp2','cha','hol2','tcr','oxc2','bos','mar2','lag','que','nhg2','hpk','sbu','whc','eac','nac','wac','ebc')]}];
+ROUTES.push(...ROUTES_C);
+computeDirs(ROUTES_C);
+
+const OC=0xe6dcb4, OK={};
+addNodes([
+ ['hmc','Hammersmith',0,0,0,'glass',OC,DK.hmd],['gor','Goldhawk Road',51.5018,-0.2267,0,'victorian',OC],['sbm',"Shepherd's Bush Market",51.5059,-0.2262,0,'victorian',OC],
+ ['wol','Wood Lane',51.5098,-0.2240,0,'glass',OC],['lat','Latimer Road',51.5139,-0.2175,0,'holden',OC],['lad','Ladbroke Grove',51.5172,-0.2107,0,'victorian',OC],
+ ['wbp','Westbourne Park',51.5210,-0.2012,0,'victorian',OC],['roa','Royal Oak',51.5190,-0.1883,0,'victorian',OC],['pdh','Paddington',51.5188,-0.1773,0,'glass',OC],
+ ['edc','Edgware Road',0,0,-14,'green',OC,BK.edb],['bkc','Baker Street',0,0,-14,'victorian',OC,BK.bak],['gps','Great Portland Street',51.5238,-0.1439,-14,'victorian',OC],
+ ['eus','Euston Square',51.5258,-0.1359,-14,'victorian',OC],['kxc',"King's Cross St. Pancras",0,0,-14,'portland',OC,12],['far','Farringdon',51.5203,-0.1053,-14,'victorian',OC],
+ ['barb','Barbican',51.5204,-0.0979,-14,'victorian',OC],['moo','Moorgate',51.5186,-0.0886,-14,'glass',OC],['lsc','Liverpool Street',0,0,-14,'glass',OC,CK.lvs],
+ ['ald','Aldgate',51.5143,-0.0755,-14,'victorian',OC],['twc','Tower Hill',0,0,-14,'portland',OC,DK.tow],['mnc','Monument',0,0,-14,'portland',OC,DK.mon],
+ ['cnc','Cannon Street',0,0,-14,'portland',OC,DK.can],['mhc','Mansion House',0,0,-14,'portland',OC,DK.man],['blc','Blackfriars',0,0,-14,'portland',OC,DK.bla],
+ ['tec','Temple',0,0,-14,'victorian',OC,DK.tem],['emc','Embankment',0,0,-14,'portland',OC,BK.emb2],['wsc','Westminster',0,0,-14,'portland',OC,DK.wes],
+ ['sjc',"St. James's Park",0,0,-14,'portland',OC,DK.sjp],['vcc','Victoria',0,0,-14,'glass',OC,DK.vic],['slc','Sloane Square',0,0,-14,'victorian',OC,DK.slo],
+ ['skc','South Kensington',0,0,-14,'portland',OC,DK.ske],['grc','Gloucester Road',0,0,-14,'victorian',OC,DK.glr],['hkc','High Street Kensington',0,0,0,'victorian',OC,DK.hsk],
+ ['nhc','Notting Hill Gate',0,0,0,'victorian',OC,CK.nhg2],['bwc','Bayswater',0,0,0,'victorian',OC,DK.bay],['pdc','Paddington',0,0,0,'glass',OC,BK.pdb]
+],'O',OK);
+const oseq=(...ks)=>ks.map(k=>OK[k]);
+const ROUTES_O=[{name:'Paddington (loop)',line:'O',n:3,seq:oseq('hmc','gor','sbm','wol','lat','lad','wbp','roa','pdh','edc','bkc','gps','eus','kxc','far','barb','moo','lsc','ald','twc','mnc','cnc','mhc','blc','tec','emc','wsc','sjc','vcc','slc','skc','grc','hkc','nhc','bwc','pdc')}];
+ROUTES.push(...ROUTES_O);
+computeDirs(ROUTES_O);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -198,10 +254,12 @@ const cityGeo=box(1,1,1),cityMat=new THREE.MeshLambertMaterial({color:0xffffff})
 const up=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
 function buildLink(L){
   const {P,len,ds}=L,A=stations[L.a],B=stations[L.b];
+  const tubes=[];
   [-LANE-0.72,-LANE+0.72,LANE-0.72,LANE+0.72].forEach(off=>{
     const pts=[];for(let s=0;s<=len;s+=4){const p=L.at(s),r=right(L.tan(s));pts.push(p.addScaledVector(r,off).add(new THREE.Vector3(0,.2,0)))}
     pts.push(L.at(len).addScaledVector(right(L.tan(len)),off).add(new THREE.Vector3(0,.2,0)));
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/3),0.07,3),railMat))});
+    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/3),0.07,3))});
+  scene.add(new THREE.Mesh(mergeGeometries(tubes),railMat));
   {const pos=[],idx=[];let k=0;for(let s=0;s<=len;s+=2){const p=L.at(s),r=right(L.tan(s));
     [-3.3,3.3].forEach(o=>{const q=p.clone().addScaledVector(r,o);pos.push(q.x,q.y+0.05,q.z)});if(k>0){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}k++}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
@@ -344,43 +402,40 @@ function mergeStatic(g){
 stations.forEach(buildStation);
 stations.forEach(st=>mergeStatic(st.group));
 
-// ---------- train car model (silver body, red sliding doors, curved roof, interior) ----------
+// ---------- train car model (silver body, sliding doors, curved roof, interior) - merged into a few meshes ----------
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
-const mats={
-  body:new THREE.MeshStandardMaterial({color:0xc9cdd1,metalness:.55,roughness:.4}),roof:new THREE.MeshStandardMaterial({color:0xaeb3b8,metalness:.5,roughness:.45}),
-  glass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,metalness:.1,transparent:true,opacity:.18,depthWrite:false}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),brown:new THREE.MeshBasicMaterial({color:0xb36305}),
-  dark:new THREE.MeshStandardMaterial({color:0x15171a,roughness:.8}),seat:new THREE.MeshStandardMaterial({color:0x213b8f,roughness:.9}),
-  pole:new THREE.MeshBasicMaterial({color:0xf2c800}),lamp:new THREE.MeshBasicMaterial({color:0xfffbe8}),
-  floor:new THREE.MeshStandardMaterial({color:0x4a4a52,side:THREE.DoubleSide}),ceil:new THREE.MeshStandardMaterial({color:0xe8ebee,side:THREE.DoubleSide}),
-  door:new THREE.MeshStandardMaterial({color:0xdc241f,metalness:.3,roughness:.4}),doorGlass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,transparent:true,opacity:.18,depthWrite:false})};
-const carGeo=(()=>{
-  const parts={};const part=(k,g,x,y,z)=>{g.translate(x,y,z);(parts[k]||(parts[k]=[])).push(g)};
-  const bx=(k,w,h,d,x,y,z)=>part(k,box(w,h,d),x,y,z);
+const matOpaque=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.5});
+const matGlass=new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,metalness:.1,transparent:true,opacity:.18,depthWrite:false});
+const matDoor=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.4});
+const COL={body:0xc9cdd1,roof:0xaeb3b8,seat:0x213b8f,pole:0xf2c800,lamp:0xfffbe8,floor:0x4a4a52,ceil:0xe8ebee,dark:0x15171a,door:0xdc241f,dglass:0x14202e,glass:0xffffff};
+function paint(g,hex){const n=g.attributes.position.count,c=new THREE.Color(hex),a=new Float32Array(n*3);
+  for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
+const bxp=(arr,w,h,d,x,y,z,hex)=>{const g=box(w,h,d);g.translate(x,y,z);arr.push(paint(g,hex))};
+const carCache={};
+function carGeoFor(line,j){
+  const key=line+(j===0?'0':j===CARS-1?'5':'m');if(carCache[key])return carCache[key];
+  const op=[],gl=[],lc=LINES[line].hex;
   [-1,1].forEach(sz=>{
-    bx('body',17,.3,.12,0,.75,sz*1.3);bx('blue',17,.28,.13,0,2.84,sz*1.3);
-    SEGS.forEach(([a,b])=>{const w=b-a,cx=(a+b)/2;bx('body',w,.6,.12,cx,1.2,sz*1.3);bx('glass',w-.2,1.2,.05,cx,2.1,sz*1.285);
-      bx('body',.12,1.2,.12,a+.06,2.1,sz*1.3);bx('body',.12,1.2,.12,b-.06,2.1,sz*1.3)});
-    SEGS.forEach(([a,b])=>{const w=b-a-.4,cx=(a+b)/2;if(w>1){bx('seat',w,.4,.6,cx,1.15,sz*.95);bx('seat',w,.55,.1,cx,1.6,sz*1.18)}});
-    DC.forEach(dc=>[-1,1].forEach(sx=>part('pole',new THREE.CylinderGeometry(.035,.035,2.1,8),dc+sx*.85,1.95,sz*.8)));
+    bxp(op,17,.3,.12,0,.75,sz*1.3,COL.body);bxp(op,17,.28,.13,0,2.84,sz*1.3,lc);
+    SEGS.forEach(([a,b])=>{const w=b-a,cx=(a+b)/2;
+      bxp(op,w,.6,.12,cx,1.2,sz*1.3,COL.body);bxp(gl,w-.2,1.2,.05,cx,2.1,sz*1.285,COL.glass);
+      bxp(op,.12,1.2,.12,a+.06,2.1,sz*1.3,COL.body);bxp(op,.12,1.2,.12,b-.06,2.1,sz*1.3,COL.body);
+      const sw=w-.4;if(sw>1){bxp(op,sw,.4,.6,cx,1.15,sz*.95,COL.seat);bxp(op,sw,.55,.1,cx,1.6,sz*1.18,COL.seat)}});
+    DC.forEach(dc=>[-1,1].forEach(sx=>{const p=new THREE.CylinderGeometry(.035,.035,2.1,8);p.translate(dc+sx*.85,1.95,sz*.8);op.push(paint(p,COL.pole))}));
   });
-  [-1,1].forEach(sx=>{[-1,1].forEach(sz=>bx('body',.12,2.1,.8,sx*8.5,1.95,sz*.9));bx('body',.12,.25,1.0,sx*8.5,2.9,0)});
-  bx('floor',17,.1,2.6,0,.85,0);bx('ceil',17,.05,2.6,0,3.0,0);bx('lamp',15,.03,.35,0,2.96,0);
-  const rf=new THREE.CylinderGeometry(1.3,1.3,17,20,1,false,0,Math.PI).rotateZ(Math.PI/2);rf.scale(1,.28,1);part('roof',rf,0,2.98,0);
-  const out={};for(const k in parts)out[k]=mergeGeometries(parts[k]);
-  out.leaf={};out.leafWin={};
-  [-1,1].forEach(sz=>[-1,1].forEach(sl=>{const gs=[],ws=[];DC.forEach(dc=>{const g=box(.65,1.8,.06);g.translate(dc+sl*.325,1.8,sz*1.36);gs.push(g);
-    const w=box(.4,.75,.07);w.translate(dc+sl*.325,2.2,sz*1.36);ws.push(w)});out.leaf[sz+'|'+sl]=mergeGeometries(gs);out.leafWin[sz+'|'+sl]=mergeGeometries(ws)}));
-  return out})();
+  [-1,1].forEach(sx=>{[-1,1].forEach(sz=>bxp(op,.12,2.1,.8,sx*8.5,1.95,sz*.9,COL.body));bxp(op,.12,.25,1.0,sx*8.5,2.9,0,COL.body)});
+  bxp(op,17,.1,2.6,0,.85,0,COL.floor);bxp(op,17,.05,2.6,0,3.0,0,COL.ceil);bxp(op,15,.03,.35,0,2.96,0,COL.lamp);
+  const rf=new THREE.CylinderGeometry(1.3,1.3,17,20,1,false,0,Math.PI).rotateZ(Math.PI/2);rf.scale(1,.28,1);rf.translate(0,2.98,0);op.push(paint(rf,COL.roof));
+  if(j<CARS-1)bxp(op,1.1,2.3,2.2,9,1.95,0,COL.dark);
+  if(j===0||j===CARS-1){const sx=j===0?-1:1;bxp(op,.14,2.1,1.0,sx*8.5,1.95,0,COL.body);bxp(gl,.06,.8,1.9,sx*8.55,2.35,0,COL.glass)}
+  return carCache[key]={op:mergeGeometries(op),gl:mergeGeometries(gl)}}
+const leafGeo={};
+[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const arr=[];DC.forEach(dc=>{bxp(arr,.65,1.8,.06,dc+sl*.325,1.8,sz*1.36,COL.door);bxp(arr,.4,.75,.07,dc+sl*.325,2.2,sz*1.36,COL.dglass)});leafGeo[sz+'|'+sl]=mergeGeometries(arr)}));
 function makeCar(j,tr){
   const root=new THREE.Group();root.rotation.order='YZX';
-  ['body','roof','glass','blue','seat','pole','lamp','floor','ceil'].forEach(k=>root.add(new THREE.Mesh(carGeo[k],k==='blue'?({P:mats.blue,D:mats.green,B:mats.brown})[tr.route.line]:mats[k])));
-  const leaves=[];
-  [-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(carGeo.leaf[sz+'|'+sl],mats.door);m.add(new THREE.Mesh(carGeo.leafWin[sz+'|'+sl],mats.doorGlass));root.add(m);leaves.push([m,sl])}));
-  if(j<CARS-1){const b=new THREE.Mesh(box(1.1,2.3,2.2),mats.dark);b.position.set(9,1.95,0);root.add(b)}
-  if(j===0||j===CARS-1){
-    const sx=j===0?-1:1;
-    root.add(mesh(box(.14,2.1,1.0),mats.body,sx*8.5,1.95,0));root.add(mesh(box(.06,.8,1.9),mats.glass,sx*8.55,2.35,0));
-    [-.7,.7].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*8.58,1.3,z)))}
+  const cg=carGeoFor(tr.route.line,j);root.add(new THREE.Mesh(cg.op,matOpaque),new THREE.Mesh(cg.gl,matGlass));
+  const leaves=[];[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(leafGeo[sz+'|'+sl],matDoor);root.add(m);leaves.push([m,sl])}));
+  if(j===0||j===CARS-1){const sx=j===0?-1:1;[-.7,.7].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*8.58,1.3,z)))}
   const moving=new Set(leaves.map(l=>l[0]));
   root.children.forEach(c=>{if(!moving.has(c)){c.updateMatrix();c.matrixAutoUpdate=false}});
   scene.add(root);return {root,leaves}}
@@ -463,7 +518,7 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
@@ -519,7 +574,7 @@ function frame(){
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
   const st=curStation();let pr='',where='',info='';
-  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=LINES[ln].name;b.style.background=LINES[ln].css}
+  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=LINES[ln].name;b.style.background=LINES[ln].css;b.style.color=LINES[ln].fg||'#fff'}
   if(pl.mode==='station'){
     where=st.name;const ld=laneDirAt(pl.z),here=occ.get(key(pl.st,ld));
     if(here&&here.phase==='dwell')info=`Train to ${dest(here)}: ${here.doors?'doors open':'doors closing'}`;
