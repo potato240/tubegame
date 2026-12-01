@@ -13,6 +13,12 @@
   #prompt{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(10,20,40,.85);padding:10px 18px;border-radius:6px;font-size:16px;font-weight:600;display:none;border:2px solid #ffd54a}
   #click{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,20,40,.85);padding:14px 22px;border-radius:6px;font-size:18px;pointer-events:none}
   #xhair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);pointer-events:none}
+  #listBtn{position:fixed;right:12px;top:12px;background:#003688;color:#fff;border:2px solid #fff;border-radius:6px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  #list{position:fixed;right:12px;top:56px;bottom:12px;width:230px;overflow:auto;background:rgba(10,20,40,.9);border-radius:4px;font-size:13px;padding:6px 0;display:none}
+  #list h4{margin:8px 12px 4px;font-size:11px;opacity:.7;font-weight:600}
+  #list div{padding:3px 12px 3px 24px;cursor:pointer;position:relative}
+  #list div:hover{background:rgba(255,255,255,.14)}
+  #list div::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;border:2px solid var(--c)}
   #help{position:fixed;left:12px;bottom:12px;font-size:12px;opacity:.85;pointer-events:none}
 </style>
 </head>
@@ -21,6 +27,8 @@
   <div class="bar" id="bar">PICCADILLY LINE</div>
   <div class="box"><b id="where"></b><br><span id="info"></span></div>
 </div>
+<button id="listBtn">Stations (L)</button>
+<div id="list"></div>
 <div id="xhair"></div>
 <div id="click">Click to look around</div>
 <div id="prompt"></div>
@@ -416,6 +424,14 @@ function interact(){
 const hv=new THREE.Vector3(),pv=new THREE.Vector3();
 function nearHall(){camera.getWorldPosition(pv);let best=-1,bd=18;stations.forEach((s,i)=>{hv.set(0,-s.pos.y,24);s.group.localToWorld(hv);const d=Math.hypot(hv.x-pv.x,hv.z-pv.z);if(d<bd){bd=d;best=i}});return best}
 function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.9;pl.yaw=Math.PI*.75;pl.pitch=0}
+const listEl=$('list');
+{const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
+ let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE'}[key])}
+   const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',st.line==='D'?'#007d32':'#003688');d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
+function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
+$('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
+addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat)toggleList()});
 function movePlayer(dt){
   const sp=((keys.ShiftLeft||keys.ShiftRight)?5.5:2.6)*dt;
   if(keys.ArrowLeft)pl.yaw+=1.8*dt;if(keys.ArrowRight)pl.yaw-=1.8*dt;
