@@ -101,6 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -150,6 +151,25 @@ const ROUTES_D=[
  {name:'Edgware Road',line:'D',n:1,seq:dseq('ecd','hsk','nhg','bay','pad','edg')}];
 ROUTES.push(...ROUTES_D);
 computeDirs(ROUTES_D);
+// ----- Bakerloo line (own station nodes; interchanges sit 45 m to the side) -----
+const ST_B=[
+ ['hrw','Harrow & Wealdstone',51.5925,-0.3351,0,'glass',0xc9b89a],['ken','Kenton',51.5817,-0.3162,0,'victorian',0xc9b89a],['ske2','South Kenton',51.5700,-0.3081,0,'holden',0xc9b89a],
+ ['nwe','North Wembley',51.5624,-0.3041,0,'holden',0xc9b89a],['wec','Wembley Central',51.5522,-0.2965,0,'victorian',0xc9b89a],['stp','Stonebridge Park',51.5441,-0.2759,0,'glass',0xc9b89a],
+ ['har','Harlesden',51.5362,-0.2575,0,'victorian',0xc9b89a],['wij','Willesden Junction',51.5322,-0.2439,0,'victorian',0xc9b89a],['kgr','Kensal Green',51.5304,-0.2249,0,'victorian',0xc9b89a],
+ ['qpk',"Queen's Park",51.5341,-0.2047,0,'victorian',0xc9b89a],['kpk','Kilburn Park',51.5351,-0.1939,-15,'green',0xcdb89a],['mva','Maida Vale',51.5300,-0.1854,-17,'green',0xcdb89a],
+ ['waw','Warwick Avenue',51.5235,-0.1835,-17,'green',0xcdb89a],['pdb','Paddington',51.5154,-0.1755,-17,'glass',0xcdb89a,DK.pad],['edb','Edgware Road',51.5199,-0.1700,-17,'green',0xcdb89a,DK.edg],
+ ['mar','Marylebone',51.5225,-0.1631,-17,'victorian',0xcdb89a],['bak','Baker Street',51.5226,-0.1571,-22,'victorian',0xcdb89a],['rgp',"Regent's Park",51.5234,-0.1466,-22,'green',0xcdb89a],
+ ['oxc','Oxford Circus',51.5152,-0.1415,-24,'green',0xcdb89a],['pcb','Piccadilly Circus',51.5098,-0.1342,-22,'portland',0xcdb89a,17],['chx','Charing Cross',51.5081,-0.1248,-22,'portland',0xcdb89a],
+ ['emb2','Embankment',51.5074,-0.1223,-20,'portland',0xcdb89a,DK.emb],['wat','Waterloo',51.5031,-0.1132,-22,'glass',0xcdb89a],['lbn','Lambeth North',51.4991,-0.1115,-20,'green',0xcdb89a],
+ ['elc','Elephant & Castle',51.4943,-0.1001,-20,'green',0xcdb89a]
+];
+const BK={};
+ST_B.forEach(([k,name,lat,lon,y,style,col,base])=>{
+  const p=new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz);if(base!==undefined)p.addScaledVector(right(dirs[base]),45);
+  BK[k]=stations.length;stations.push({name,style,col,line:'B',pos:p});dirs.push(null)});
+const ROUTES_B=[{name:'Elephant & Castle',line:'B',n:5,seq:ST_B.map(r=>BK[r[0]])}];
+ROUTES.push(...ROUTES_B);
+computeDirs(ROUTES_B);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -234,9 +254,9 @@ links.forEach(buildLink);
 // ---------- stations ----------
 function signCanvas(name,line){
   const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.scale(.5,.5);
-  x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(0,226,1024,30);
+  x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=LINES[line].css;x.fillRect(0,226,1024,30);
   x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
-  x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(20,92,200,52);
+  x.fillStyle=LINES[line].css;x.fillRect(20,92,200,52);
   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('UNDERGROUND',120,129);
   let fs=96;x.font=`bold ${fs}px sans-serif`;while(x.measureText(name).width>720&&fs>30){fs-=4;x.font=`bold ${fs}px sans-serif`}
   x.fillStyle='#1c1c1c';x.textAlign='left';x.textBaseline='middle';x.fillText(name,250,118);
@@ -328,7 +348,7 @@ stations.forEach(st=>mergeStatic(st.group));
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
 const mats={
   body:new THREE.MeshStandardMaterial({color:0xc9cdd1,metalness:.55,roughness:.4}),roof:new THREE.MeshStandardMaterial({color:0xaeb3b8,metalness:.5,roughness:.45}),
-  glass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,metalness:.1,transparent:true,opacity:.18,depthWrite:false}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),
+  glass:new THREE.MeshStandardMaterial({color:0x6a8296,roughness:.1,metalness:.1,transparent:true,opacity:.18,depthWrite:false}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),brown:new THREE.MeshBasicMaterial({color:0xb36305}),
   dark:new THREE.MeshStandardMaterial({color:0x15171a,roughness:.8}),seat:new THREE.MeshStandardMaterial({color:0x213b8f,roughness:.9}),
   pole:new THREE.MeshBasicMaterial({color:0xf2c800}),lamp:new THREE.MeshBasicMaterial({color:0xfffbe8}),
   floor:new THREE.MeshStandardMaterial({color:0x4a4a52,side:THREE.DoubleSide}),ceil:new THREE.MeshStandardMaterial({color:0xe8ebee,side:THREE.DoubleSide}),
@@ -353,7 +373,7 @@ const carGeo=(()=>{
   return out})();
 function makeCar(j,tr){
   const root=new THREE.Group();root.rotation.order='YZX';
-  ['body','roof','glass','blue','seat','pole','lamp','floor','ceil'].forEach(k=>root.add(new THREE.Mesh(carGeo[k],k==='blue'&&tr.route.line==='D'?mats.green:mats[k])));
+  ['body','roof','glass','blue','seat','pole','lamp','floor','ceil'].forEach(k=>root.add(new THREE.Mesh(carGeo[k],k==='blue'?({P:mats.blue,D:mats.green,B:mats.brown})[tr.route.line]:mats[k])));
   const leaves=[];
   [-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(carGeo.leaf[sz+'|'+sl],mats.door);m.add(new THREE.Mesh(carGeo.leafWin[sz+'|'+sl],mats.doorGlass));root.add(m);leaves.push([m,sl])}));
   if(j<CARS-1){const b=new THREE.Mesh(box(1.1,2.3,2.2),mats.dark);b.position.set(9,1.95,0);root.add(b)}
@@ -443,8 +463,8 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE'}[key])}
-   const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',st.line==='D'?'#007d32':'#003688');d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE'}[key])}
+   const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat)toggleList()});
@@ -499,7 +519,7 @@ function frame(){
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
   const st=curStation();let pr='',where='',info='';
-  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=ln==='D'?'DISTRICT LINE':'PICCADILLY LINE';b.style.background=ln==='D'?'#007d32':'#003688'}
+  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=LINES[ln].name;b.style.background=LINES[ln].css}
   if(pl.mode==='station'){
     where=st.name;const ld=laneDirAt(pl.z),here=occ.get(key(pl.st,ld));
     if(here&&here.phase==='dwell')info=`Train to ${dest(here)}: ${here.doors?'doors open':'doors closing'}`;
