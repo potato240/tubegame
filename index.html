@@ -13,24 +13,17 @@
   #prompt{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(10,20,40,.85);padding:10px 18px;border-radius:6px;font-size:16px;font-weight:600;display:none;border:2px solid #ffd54a}
   #click{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,20,40,.85);padding:14px 22px;border-radius:6px;font-size:18px;pointer-events:none}
   #xhair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);pointer-events:none}
-  #list{position:fixed;right:12px;top:12px;bottom:12px;width:210px;overflow:auto;background:rgba(10,20,40,.78);border-radius:4px;font-size:13px;padding:6px 0}
-  #list h4{margin:8px 12px 4px;font-size:11px;opacity:.7;font-weight:600}
-  #list div{padding:3px 12px 3px 24px;cursor:pointer;position:relative}
-  #list div:hover{background:rgba(255,255,255,.12)}
-  #list div::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;border:2px solid #003688}
-  #list div.next{background:#003688;font-weight:700}
   #help{position:fixed;left:12px;bottom:12px;font-size:12px;opacity:.85;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="hud">
-  <div class="bar">PICCADILLY LINE</div>
+  <div class="bar" id="bar">PICCADILLY LINE</div>
   <div class="box"><b id="where"></b><br><span id="info"></span></div>
 </div>
 <div id="xhair"></div>
 <div id="click">Click to look around</div>
 <div id="prompt"></div>
-<div id="list"></div>
 <div id="help">WASD walk &middot; Shift run &middot; mouse look (or arrow keys) &middot; walk through open doors to board or get off &middot; E leave / enter station</div>
 
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -64,13 +57,12 @@ const ST = [
  ["Heathrow Terminal 4",51.4585,-0.4455,-16,'glass',0xe8e8ee]
 ];
 const lat0=51.52, lon0=-0.2, kx=111320*Math.cos(lat0*Math.PI/180), kz=110574;
-const stations = ST.map(([name,lat,lon,y,style,col])=>({name,style,col,pos:new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz)}));
+const stations = ST.map(([name,lat,lon,y,style,col])=>({name,style,col,line:'P',pos:new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz)}));
 const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const ROUTES=[
-  {name:'Heathrow Terminal 5',seq:rng(0,37),n:6},
-  {name:'Uxbridge',seq:[...rng(0,27),...rng(38,51)],n:6},
-  {name:'Heathrow Terminal 4',seq:[...rng(0,35),52],n:3}];
-ROUTES.forEach(r=>{r.last=r.seq.length-1});
+  {name:'Heathrow Terminal 5',line:'P',seq:rng(0,37),n:4},
+  {name:'Uxbridge',line:'P',seq:[...rng(0,27),...rng(38,51)],n:4},
+  {name:'Heathrow Terminal 4',line:'P',seq:[...rng(0,35),52],n:2}];
 
 // ---------- renderer / scene ----------
 const SKY=new THREE.Color(0xbcd6ee), DARK=new THREE.Color(0x0e1013);
@@ -104,9 +96,53 @@ const LANE=2.0, GR=80;
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
-ROUTES.forEach(r=>r.seq.forEach((id,k)=>{if(dirs[id])return;const a=r.seq[k-1],b=r.seq[k+1],p=stations[id].pos;
+function computeDirs(routes){routes.forEach(r=>r.seq.forEach((id,k)=>{if(dirs[id])return;const a=r.seq[k-1],b=r.seq[k+1],p=stations[id].pos;
   const d=(a!==undefined&&b!==undefined)?stations[b].pos.clone().sub(stations[a].pos):b!==undefined?stations[b].pos.clone().sub(p):p.clone().sub(stations[a].pos);
-  d.y=0;dirs[id]=d.normalize()}));
+  d.y=0;dirs[id]=d.normalize()}))}
+computeDirs(ROUTES);
+
+// ----- District line: its own station nodes (interchanges sit 45 m to the side of the Piccadilly ones) -----
+// key, name, lat, lon, track height, style, tile colour, base Piccadilly station index (interchanges)
+const ST_D=[
+ ['upm','Upminster',51.5590,0.2511,0,'victorian',0xbdb7a8],['upb','Upminster Bridge',51.5582,0.2343,0,'holden',0xb8bcc0],['hor','Hornchurch',51.5539,0.2186,0,'holden',0xb8bcc0],
+ ['elp','Elm Park',51.5496,0.1977,0,'holden',0xb8bcc0],['dae','Dagenham East',51.5440,0.1655,0,'holden',0xb8bcc0],['dah','Dagenham Heathway',51.5417,0.1469,0,'holden',0xb8bcc0],
+ ['bec','Becontree',51.5403,0.1269,0,'holden',0xb8bcc0],['upn','Upney',51.5386,0.1014,0,'holden',0xb8bcc0],['bar','Barking',51.5396,0.0810,0,'glass',0xb8bcc0],
+ ['eha','East Ham',51.5394,0.0518,0,'victorian',0xbdb7a8],['upk','Upton Park',51.5352,0.0343,0,'victorian',0xbdb7a8],['pla','Plaistow',51.5313,0.0176,0,'holden',0xb8bcc0],
+ ['wha','West Ham',51.5287,0.0050,0,'glass',0xb8bcc0],['bbb','Bromley-by-Bow',51.5248,-0.0119,0,'holden',0xb8bcc0],['bow','Bow Road',51.5269,-0.0247,0,'victorian',0xbdb7a8],
+ ['mil','Mile End',51.5251,-0.0332,0,'victorian',0xbdb7a8],['ste','Stepney Green',51.5221,-0.0470,0,'victorian',0xbdb7a8],['whi','Whitechapel',51.5195,-0.0612,0,'glass',0xb8bcc0],
+ ['age','Aldgate East',51.5154,-0.0726,0,'green',0xb8bcc0],['tow','Tower Hill',51.5098,-0.0766,0,'portland',0xb8bcc0],
+ ['mon','Monument',51.5108,-0.0863,-14,'portland',0xd9d4c4],['can','Cannon Street',51.5113,-0.0904,-14,'portland',0xd9d4c4],['man','Mansion House',51.5122,-0.0940,-14,'portland',0xd9d4c4],
+ ['bla','Blackfriars',51.5120,-0.1031,-14,'portland',0xd9d4c4],['tem','Temple',51.5111,-0.1141,-14,'victorian',0xd9d4c4],['emb','Embankment',51.5074,-0.1223,-14,'portland',0xd9d4c4],
+ ['wes','Westminster',51.5010,-0.1254,-14,'portland',0xd9d4c4],['sjp',"St. James's Park",51.4994,-0.1335,-14,'portland',0xd9d4c4],['vic','Victoria',51.4965,-0.1447,-14,'glass',0xd9d4c4],
+ ['slo','Sloane Square',51.4924,-0.1565,-14,'victorian',0xd9d4c4],['ske','South Kensington',51.4941,-0.1738,-14,'portland',0xd9d4c4,21],['glr','Gloucester Road',51.4945,-0.1829,-14,'victorian',0xd9d4c4,22],
+ ['ecd',"Earl's Court",51.4913,-0.1934,0,'victorian',0xbdb7a8,23],
+ ['wke','West Kensington',51.4907,-0.2065,0,'victorian',0xbdb7a8],['bcd','Barons Court',51.4905,-0.2139,0,'green',0xc9b79a,24],['hmd','Hammersmith',51.4936,-0.2251,0,'victorian',0xbdb7a8,25],
+ ['rav','Ravenscourt Park',51.4942,-0.2362,0,'victorian',0xbdb7a8],['stb','Stamford Brook',51.4946,-0.2459,0,'victorian',0xbdb7a8],['tgd','Turnham Green',51.4951,-0.2547,0,'victorian',0xbdb7a8,26],
+ ['chp','Chiswick Park',51.4946,-0.2678,0,'portland',0xb8bcc0],['atd','Acton Town',51.5028,-0.2801,0,'holden',0xb8bcc0,27],['ecm','Ealing Common',51.5099,-0.2882,0,'holden',0xb8bcc0,38],
+ ['ebw','Ealing Broadway',51.5150,-0.3017,0,'glass',0xb8bcc0],
+ ['gun','Gunnersbury',51.4915,-0.2754,0,'victorian',0xbdb7a8],['kew','Kew Gardens',51.4770,-0.2851,0,'victorian',0xbdb7a8],['ric','Richmond',51.4633,-0.3013,0,'victorian',0xbdb7a8],
+ ['wbr','West Brompton',51.4872,-0.1953,0,'victorian',0xbdb7a8],['ful','Fulham Broadway',51.4804,-0.1950,0,'glass',0xb8bcc0],['par','Parsons Green',51.4753,-0.2011,0,'victorian',0xbdb7a8],
+ ['put','Putney Bridge',51.4682,-0.2089,0,'victorian',0xbdb7a8],['epu','East Putney',51.4590,-0.2112,0,'holden',0xb8bcc0],['sou','Southfields',51.4454,-0.2065,0,'victorian',0xbdb7a8],
+ ['wpa','Wimbledon Park',51.4343,-0.1992,0,'victorian',0xbdb7a8],['wim','Wimbledon',51.4214,-0.2064,0,'glass',0xb8bcc0],
+ ['oly','Kensington Olympia',51.4983,-0.2106,0,'victorian',0xbdb7a8],
+ ['hsk','High Street Kensington',51.5009,-0.1925,0,'victorian',0xbdb7a8],['nhg','Notting Hill Gate',51.5094,-0.1967,0,'victorian',0xbdb7a8],['bay','Bayswater',51.5121,-0.1879,0,'victorian',0xbdb7a8],
+ ['pad','Paddington',51.5154,-0.1755,0,'glass',0xb8bcc0],['edg','Edgware Road',51.5199,-0.1679,0,'victorian',0xbdb7a8]
+];
+const DK={};
+ST_D.forEach(([k,name,lat,lon,y,style,col,base])=>{
+  const p=new THREE.Vector3((lon-lon0)*kx,y,-(lat-lat0)*kz);if(base!==undefined)p.addScaledVector(right(dirs[base]),45);
+  DK[k]=stations.length;stations.push({name,style,col,line:'D',pos:p});dirs.push(null)});
+const dseq=(...ks)=>ks.map(k=>DK[k]);
+const eastTrunk=dseq('upm','upb','hor','elp','dae','dah','bec','upn','bar','eha','upk','pla','wha','bbb','bow','mil','ste','whi','age','tow','mon','can','man','bla','tem','emb','wes','sjp','vic','slo','ske','glr','ecd');
+const ROUTES_D=[
+ {name:'Ealing Broadway',line:'D',n:4,seq:[...eastTrunk,...dseq('wke','bcd','hmd','rav','stb','tgd','chp','atd','ecm','ebw')]},
+ {name:'Richmond',line:'D',n:3,seq:[...eastTrunk,...dseq('wke','bcd','hmd','rav','stb','tgd','gun','kew','ric')]},
+ {name:'Wimbledon',line:'D',n:4,seq:[...eastTrunk,...dseq('wbr','ful','par','put','epu','sou','wpa','wim')]},
+ {name:'Kensington Olympia',line:'D',n:1,seq:dseq('ecd','oly')},
+ {name:'Edgware Road',line:'D',n:1,seq:dseq('ecd','hsk','nhg','bay','pad','edg')}];
+ROUTES.push(...ROUTES_D);
+computeDirs(ROUTES_D);
+ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
   if(ya===yb)return ya;const d=yb-ya,a=GR,b=len-GR,rl=Math.max(Math.abs(d)/0.02,150);let s0=a,s1=b;
@@ -137,7 +173,7 @@ function buildLink(L){
   [-LANE-0.72,-LANE+0.72,LANE-0.72,LANE+0.72].forEach(off=>{
     const pts=[];for(let s=0;s<=len;s+=4){const p=L.at(s),r=right(L.tan(s));pts.push(p.addScaledVector(r,off).add(new THREE.Vector3(0,.2,0)))}
     pts.push(L.at(len).addScaledVector(right(L.tan(len)),off).add(new THREE.Vector3(0,.2,0)));
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/2),0.07,4),railMat))});
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/3),0.07,3),railMat))});
   {const pos=[],idx=[];let k=0;for(let s=0;s<=len;s+=2){const p=L.at(s),r=right(L.tan(s));
     [-3.3,3.3].forEach(o=>{const q=p.clone().addScaledVector(r,o);pos.push(q.x,q.y+0.05,q.z)});if(k>0){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}k++}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
@@ -188,11 +224,11 @@ function addPortal(L,i,j){
 links.forEach(buildLink);
 
 // ---------- stations ----------
-function signCanvas(name){
+function signCanvas(name,line){
   const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle='#003688';x.fillRect(0,226,1024,30);
+  x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(0,226,1024,30);
   x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
-  x.fillStyle='#003688';x.fillRect(20,92,200,52);
+  x.fillStyle=line==='D'?'#007d32':'#003688';x.fillRect(20,92,200,52);
   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('UNDERGROUND',120,129);
   let fs=96;x.font=`bold ${fs}px sans-serif`;while(x.measureText(name).width>720&&fs>30){fs-=4;x.font=`bold ${fs}px sans-serif`}
   x.fillStyle='#1c1c1c';x.textAlign='left';x.textBaseline='middle';x.fillText(name,250,118);
@@ -242,7 +278,7 @@ const PL=70, EDGE=3.5, PW=8.2;
 const isUG=st=>st.pos.y<=-13;
 function buildStation(st,i){
   const g=new THREE.Group();g.position.copy(st.pos);g.rotation.y=heading(dirs[i]);
-  const ug=isUG(st),tex=signCanvas(st.name),A=o=>{g.add(o);return o};
+  const ug=isUG(st),tex=signCanvas(st.name,st.line),A=o=>{g.add(o);return o};
   const platMat=L3(ug?st.col:0x9a9a94);
   [-1,1].forEach(sd=>{
     A(mesh(box(PL*2,.9,PW-EDGE),platMat,0,.45,sd*(PW+EDGE)/2));A(mesh(box(PL*2,.03,.4),M.yellow,0,.91,sd*(EDGE+.2)));
@@ -273,7 +309,7 @@ stations.forEach(buildStation);
 const CARS=6, CL=18, DC=[-5.6,0,5.6], SEGS=[[-8.5,-6.25],[-4.95,-.65],[.65,4.95],[6.25,8.5]];
 const mats={
   body:new THREE.MeshStandardMaterial({color:0xc9cdd1,metalness:.55,roughness:.4}),roof:new THREE.MeshStandardMaterial({color:0xaeb3b8,metalness:.5,roughness:.45}),
-  glass:new THREE.MeshStandardMaterial({color:0x14202e,roughness:.15,metalness:.3}),blue:new THREE.MeshBasicMaterial({color:0x003688}),
+  glass:new THREE.MeshStandardMaterial({color:0x14202e,roughness:.15,metalness:.3}),blue:new THREE.MeshBasicMaterial({color:0x003688}),green:new THREE.MeshBasicMaterial({color:0x007d32}),
   dark:new THREE.MeshStandardMaterial({color:0x15171a,roughness:.8}),seat:new THREE.MeshStandardMaterial({color:0x213b8f,roughness:.9}),
   pole:new THREE.MeshBasicMaterial({color:0xf2c800}),lamp:new THREE.MeshBasicMaterial({color:0xfffbe8}),
   floor:new THREE.MeshStandardMaterial({color:0x4a4a52,side:THREE.DoubleSide}),ceil:new THREE.MeshStandardMaterial({color:0xe8ebee,side:THREE.DoubleSide}),
@@ -298,7 +334,7 @@ const carGeo=(()=>{
   return out})();
 function makeCar(j,tr){
   const root=new THREE.Group();root.rotation.order='YZX';
-  ['body','roof','glass','blue','seat','pole','lamp','floor','ceil'].forEach(k=>root.add(new THREE.Mesh(carGeo[k],mats[k])));
+  ['body','roof','glass','blue','seat','pole','lamp','floor','ceil'].forEach(k=>root.add(new THREE.Mesh(carGeo[k],k==='blue'&&tr.route.line==='D'?mats.green:mats[k])));
   const leaves=[];
   [-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(carGeo.leaf[sz+'|'+sl],mats.door);m.add(new THREE.Mesh(carGeo.leafWin[sz+'|'+sl],mats.doorGlass));root.add(m);leaves.push([m,sl])}));
   if(j<CARS-1){const b=new THREE.Mesh(box(1.1,2.3,2.2),mats.dark);b.position.set(9,1.95,0);root.add(b)}
@@ -375,14 +411,11 @@ const laneDirAt=z=>z<0?1:-1;
 
 function interact(){
   if(pl.mode==='station'){if(pl.x>PL-8&&pl.y<2){pl.mode='street';pl.x=0;pl.z=16;pl.y=-curStation().pos.y;pl.yaw=Math.PI}}
-  else if(pl.mode==='street'){if(Math.hypot(pl.x,pl.z-24)<18){pl.mode='station';pl.x=PL-12;pl.z=5.9;pl.y=.9;pl.yaw=Math.PI/2}}
+  else if(pl.mode==='street'){const i=nearHall();if(i>=0){pl.st=i;pl.mode='station';pl.x=PL-12;pl.z=5.9;pl.y=.9;pl.yaw=Math.PI/2}}
 }
+const hv=new THREE.Vector3(),pv=new THREE.Vector3();
+function nearHall(){camera.getWorldPosition(pv);let best=-1,bd=18;stations.forEach((s,i)=>{hv.set(0,-s.pos.y,24);s.group.localToWorld(hv);const d=Math.hypot(hv.x-pv.x,hv.z-pv.z);if(d<bd){bd=d;best=i}});return best}
 function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.9;pl.yaw=Math.PI*.75;pl.pitch=0}
-const list=$('list');
-{const add=(i)=>{const d=document.createElement('div');d.textContent=stations[i].name;d.onclick=()=>jumpTo(i);list.appendChild(d);stations[i]._el=d};
- const h=t=>{const e=document.createElement('h4');e.textContent=t;list.appendChild(e)};
- h('MAIN LINE TO HEATHROW T5');rng(0,37).forEach(add);h('UXBRIDGE BRANCH');rng(38,51).forEach(add);h('TERMINAL 4 SPUR');add(52)}
-
 function movePlayer(dt){
   const sp=((keys.ShiftLeft||keys.ShiftRight)?5.5:2.6)*dt;
   if(keys.ArrowLeft)pl.yaw+=1.8*dt;if(keys.ArrowRight)pl.yaw-=1.8*dt;
@@ -429,6 +462,7 @@ function frame(){
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
   const st=curStation();let pr='',where='',info='';
+  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=ln==='D'?'DISTRICT LINE':'PICCADILLY LINE';b.style.background=ln==='D'?'#007d32':'#003688'}
   if(pl.mode==='station'){
     where=st.name;const ld=laneDirAt(pl.z),here=occ.get(key(pl.st,ld));
     if(here&&here.phase==='dwell')info=`Train to ${dest(here)}: ${here.doors?'doors open':'doors closing'}`;
@@ -437,14 +471,12 @@ function frame(){
     info=(pl.y>2?'Footbridge':'Platform '+(ld===1?'A':'B'))+'<br>'+info;
     if(here&&here.phase==='dwell'&&here.door>.85&&Math.abs(pl.z)<EDGE+3&&pl.y<2)pr='Doors open - walk aboard';
     else if(pl.x>PL-8&&pl.y<2)pr='E - leave the station';
-  }else if(pl.mode==='street'){where=st.name+' (street)';info='Walk to the entrance to go back in';if(Math.hypot(pl.x,pl.z-24)<18)pr='E - enter the station'}
+  }else if(pl.mode==='street'){where=st.name+' (street)';info='Walk to the entrance to go back in';if(nearHall()>=0)pr='E - enter '+stations[nearHall()].name+' station'}
   else{const t=pl.tr;where='On a train to '+dest(t);const nx=stations[t.phase==='dwell'?stOf(t):nextOf(t)];
     info=t.phase==='dwell'?`Stopped at <b>${nx.name}</b> - ${t.doors?'doors open':'doors closing'}`:`Next stop: <b>${nx.name}</b>`;
     if(t.phase==='dwell'&&t.door>.85)pr='Doors open - walk out through a door to get off'}
   $('where').textContent=where;$('info').innerHTML=info;
   const pe=$('prompt');pe.style.display=pr?'block':'none';pe.textContent=pr;
-  const ni=pl.mode==='train'?(pl.tr.phase==='dwell'?stOf(pl.tr):nextOf(pl.tr)):pl.st;
-  stations.forEach((s,i)=>s._el.classList.toggle('next',i===ni));
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
