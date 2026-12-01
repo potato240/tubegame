@@ -88,7 +88,7 @@ const glow=new THREE.PointLight(0xfff2d0,300,60,2); camera.add(glow);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
 const GREEN=0x6f9a5a;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180000,180000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:GREEN}));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240000,240000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:GREEN}));
 ground.position.y=-0.05; scene.add(ground);
 
 const L3=c=>new THREE.MeshLambertMaterial({color:c});
@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111},E:{name:'ELIZABETH LINE',css:'#6950a1',hex:0x6950a1}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111},E:{name:'ELIZABETH LINE',css:'#6950a1',hex:0x6950a1},H:{name:'HAMMERSMITH & CITY LINE',css:'#f3a9bb',hex:0xf3a9bb,fg:'#111'},T:{name:'THAMESLINK LINE',css:'#c1007c',hex:0xc1007c}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -297,6 +297,33 @@ const ROUTES_E=[
  {name:'Heathrow Terminal 4',line:'E',n:2,seq:eseq(...lizAbbey,...lizCore,'h23','ht4')}];
 ROUTES.push(...ROUTES_E);
 computeDirs(ROUTES_E);
+// ----- Hammersmith & City line: own platforms beside the Circle / District ones -----
+const HK={};
+[OK.hmc,OK.gor,OK.sbm,OK.wol,OK.lat,OK.lad,OK.wbp,OK.roa,OK.pdh,OK.edc,OK.bkc,OK.gps,OK.eus,OK.kxc,OK.far,OK.barb,OK.moo,OK.lsc,
+ DK.age,DK.whi,DK.ste,DK.mil,DK.bow,DK.bbb,DK.wha,DK.pla,DK.upk,DK.eha,DK.bar].forEach((b,i)=>{const o=stations[b];
+  addNodes([['h'+i,o.name,0,0,b===OK.far?-60:o.pos.y,o.style,0xf0d5da,b]],'H',HK)});
+const ROUTES_H=[{name:'Barking',line:'H',n:3,seq:Object.values(HK)}];
+ROUTES.push(...ROUTES_H);
+computeDirs(ROUTES_H);
+
+// ----- Thameslink: the Bedford to Brighton spine -----
+const TC=0xe3d3dc, TK={};
+const tz=(k,name,lat,lon,y,style)=>[k,name,lat,lon,y||0,style||'victorian',TC];
+addNodes([
+ tz('bdf','Bedford',52.1362,-0.4797,0,'glass'),tz('flw','Flitwick',52.0036,-0.4952),tz('hlt','Harlington',51.9620,-0.4955),tz('lea','Leagrave',51.9051,-0.4583),
+ tz('lut','Luton',51.8823,-0.4141,0,'glass'),tz('lap','Luton Airport Parkway',51.8724,-0.3957,0,'glass'),tz('hpd','Harpenden',51.8147,-0.3519),
+ tz('sab','St Albans City',51.7503,-0.3275),tz('rad','Radlett',51.6852,-0.3174),tz('els','Elstree & Borehamwood',51.6530,-0.2800),
+ tz('mhb','Mill Hill Broadway',51.6130,-0.2492),tz('hdn','Hendon',51.5801,-0.2386),tz('crk','Cricklewood',51.5585,-0.2125),tz('whm','West Hampstead',51.5484,-0.1917),
+ tz('ktt','Kentish Town',51.5507,-0.1402),tz('stpx',"King's Cross St. Pancras",51.5322,-0.1269,-14,'glass'),tz('frt','Farringdon',51.5203,-0.1053,-14,'glass'),
+ tz('ctl','City Thameslink',51.5139,-0.1036,-14,'glass'),tz('blt','Blackfriars',51.5116,-0.1032,0,'glass'),tz('lbt','London Bridge',51.5052,-0.0864,0,'glass'),
+ tz('ecr','East Croydon',51.3755,-0.0928,0,'glass'),tz('cou','Coulsdon South',51.3157,-0.1376),tz('mer','Merstham',51.2641,-0.1502),tz('rdh','Redhill',51.2402,-0.1659),
+ tz('eaw','Earlswood',51.2275,-0.1707),tz('slf','Salfords',51.2017,-0.1625),tz('hor2','Horley',51.1688,-0.1610),tz('gat','Gatwick Airport',51.1565,-0.1610,0,'glass'),
+ tz('thr','Three Bridges',51.1169,-0.1612),tz('blc2','Balcombe',51.0556,-0.1370),tz('hwh','Haywards Heath',51.0050,-0.1052),tz('wiv','Wivelsfield',50.9636,-0.1210),
+ tz('bgh','Burgess Hill',50.9535,-0.1277),tz('hsk2','Hassocks',50.9246,-0.1460),tz('ppk','Preston Park',50.8469,-0.1550),tz('btn','Brighton',50.8292,-0.1413,0,'sweep')
+],'T',TK);
+const ROUTES_T=[{name:'Brighton',line:'T',n:5,seq:Object.values(TK)}];
+ROUTES.push(...ROUTES_T);
+computeDirs(ROUTES_T);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -370,7 +397,7 @@ function buildLink(L){
   {let i=0;const n=P.length;const inband=k=>P[k].y<-0.2&&P[k].y>-8.6;
    while(i<n){if(inband(i)){let j=i;while(j+1<n&&inband(j+1))j++;addPortal(L,i,j);i=j+1}else i++}}
   {const m=new THREE.Matrix4(),c=new THREE.Color();const list=[];
-   for(let s=10;s<len;s+=20)for(const side of [-1,1])for(let j=0;j<2;j++){
+   for(let s=10;s<len;s+=len>3000?60:20)for(const side of [-1,1])for(let j=0;j<2;j++){
      const p=L.at(s),r=right(L.tan(s)),central=p.x>-9000&&p.x<2000&&Math.abs(p.z)<4500;
      const off=side*(60+rnd()*220),w=central?14+rnd()*26:8+rnd()*8,d=central?14+rnd()*26:8+rnd()*8,h=central?10+rnd()*35:5+rnd()*8,q=p.clone().addScaledVector(r,off);
      if(blocked(q,Math.hypot(w,d)/2))continue;
@@ -583,7 +610,7 @@ function updateTrain(tr,dt){
         tr.link=linkFor(tr);tr.p=0;tr.v=0;tr.phase='run';tr.doors=false}
     }
   }else{
-    const d=tr.link.len-tr.p,vdes=Math.min(tr.route.line==='E'?40:28,Math.sqrt(2*1.0*Math.max(d,0)));
+    const d=tr.link.len-tr.p,vdes=Math.min(({E:40,T:45})[tr.route.line]||28,Math.sqrt(2*1.0*Math.max(d,0)));
     tr.v+=Math.max(-1.3*dt,Math.min(1.2*dt,vdes-tr.v));tr.p+=tr.v*dt;
     if(d<.3&&tr.v<1.5){tr.p=tr.link.len;tr.v=0;tr.ri+=tr.dir;tr.phase='dwell';tr.doors=true;tr.timer=(tr.ri===0||tr.ri===last)?40:22}
   }
@@ -631,7 +658,7 @@ function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE',E:'ELIZABETH LINE'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE',E:'ELIZABETH LINE',H:'HAMMERSMITH & CITY LINE',T:'THAMESLINK'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
@@ -692,7 +719,7 @@ function frame(){
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
   const st=curStation();let pr='',where='',info='';
-  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=LINES[ln].name;b.style.background=LINES[ln].css;b.style.color=LINES[ln].fg||'#fff'}
+  {const ln=pl.mode==='train'?pl.tr.route.line:st.line,b=$('bar');b.textContent=ln==='T'?'THAMESLINK':LINES[ln].name;b.style.background=LINES[ln].css;b.style.color=LINES[ln].fg||'#fff'}
   if(pl.mode==='station'){
     where=st.name;const ld=laneDirAt(pl.z),here=occ.get(key(pl.st,ld));
     if(here&&here.phase==='dwell')info=`Train to ${dest(here)}: ${here.doors?'doors open':'doors closing'}`;
@@ -711,7 +738,7 @@ function frame(){
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
-window.__game={transfer,interact,pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
+window.__game={loadMs:Math.round(performance.now()),transfer,interact,pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
 </script>
 </body>
 </html>
