@@ -466,7 +466,7 @@ function xferSign(st){
   st.xfer.forEach((j,k)=>{const l=LINES[stations[j].line];x.fillStyle=l.css;x.fillRect(0,64*(k+1),512,62);
     x.fillStyle=l.fg||'#fff';x.font='bold 30px sans-serif';x.fillText((k+1)+'  '+xLabel(st,j),20,64*(k+1)+32,470)});
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  return [new THREE.PlaneGeometry(4.4,.55*rows),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})]}
+  return [new THREE.PlaneGeometry(2.2,.275*rows),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})]}
 stations.forEach(buildStation);
 stations.forEach(st=>mergeStatic(st.group));
 
