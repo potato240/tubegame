@@ -692,7 +692,7 @@ function leavesFor(line){
 function makeCar(j,tr){
   const root=new THREE.Group();root.rotation.order='YZX';
   const line=tr.route.line,cg=carGeoFor(line,j),lg=leavesFor(line);root.add(new THREE.Mesh(cg.op,matOpaque),new THREE.Mesh(cg.gl,matGlass));
-  const leaves=[];[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(lg[sz+'|'+sl],matDoor);root.add(m);leaves.push([m,sl])}));
+  const leaves=[];[-1,1].forEach(sz=>[-1,1].forEach(sl=>{const m=new THREE.Mesh(lg[sz+'|'+sl],matDoor);root.add(m);leaves.push([m,sl,sz])}));
   if(j===0||j===CARS-1){const sx=j===0?-1:1,lx=STYLES[line]?8.5+NOSE+.02:8.58;[-.8,.8].forEach(z=>root.add(mesh(box(.06,.22,.34),j===0?tr.lightA:tr.lightB,sx*lx,STYLES[line]?1.15:1.3,z)))}
   const moving=new Set(leaves.map(l=>l[0]));
   root.children.forEach(c=>{if(!moving.has(c)){c.updateMatrix();c.matrixAutoUpdate=false}});
@@ -739,7 +739,7 @@ function updateTrain(tr,dt){
   }
   tr.door+=Math.max(-dt/1.1,Math.min(dt/1.1,(tr.doors?1:0)-tr.door));
   placeCars(tr);
-  tr.cars.forEach(c=>c.leaves.forEach(([m,sl])=>m.position.x=sl*.62*tr.door));
+  tr.cars.forEach(c=>c.leaves.forEach(([m,sl,sz])=>m.position.x=sz===-tr.dir?sl*.62*tr.door:0));
 }
 
 // ---------- player ----------
