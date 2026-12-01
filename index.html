@@ -101,7 +101,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 // ---------- station orientation, links (track between neighbouring stations) ----------
 const LANE=2.0, GR=80;
-const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111},E:{name:'ELIZABETH LINE',css:'#6950a1',hex:0x6950a1},H:{name:'HAMMERSMITH & CITY LINE',css:'#f3a9bb',hex:0xf3a9bb,fg:'#111'},T:{name:'THAMESLINK LINE',css:'#c1007c',hex:0xc1007c}};
+const LINES={P:{name:'PICCADILLY LINE',css:'#003688',hex:0x003688},D:{name:'DISTRICT LINE',css:'#007d32',hex:0x007d32},B:{name:'BAKERLOO LINE',css:'#b36305',hex:0xb36305},C:{name:'CENTRAL LINE',css:'#dc241f',hex:0xdc241f},O:{name:'CIRCLE LINE',css:'#ffd329',hex:0xffd329,fg:'#111'},W:{name:'WATERLOO & CITY LINE',css:'#76d0bd',hex:0x76d0bd,fg:'#111'},N:{name:'NORTHERN LINE',css:'#000000',hex:0x111111},E:{name:'ELIZABETH LINE',css:'#6950a1',hex:0x6950a1},H:{name:'HAMMERSMITH & CITY LINE',css:'#f3a9bb',hex:0xf3a9bb,fg:'#111'},T:{name:'THAMESLINK LINE',css:'#c1007c',hex:0xc1007c},R:{name:'DLR',css:'#00a4a7',hex:0x00a4a7},S:{name:'SOUTHEASTERN',css:'#12356b',hex:0x1b4f9c}};
 const heading=t=>Math.atan2(-t.z,t.x);
 const right=t=>new THREE.Vector3(-t.z,0,t.x).normalize();
 const dirs=new Array(stations.length).fill(null);
@@ -344,6 +344,80 @@ const ROUTES_TB=[
  {name:'Rainham',line:'T',n:2,seq:[...spine.slice(4),...toBridge,...T_rai]}];
 ROUTES.push(...ROUTES_TB);
 computeDirs(ROUTES_TB);
+// ----- networks given as a coordinate table (name|lat|lon|height) plus routes of station names -----
+function addNet(line,col,style,coords,routes){
+  const C={};coords.trim().split(';').forEach(r=>{const [n,a,o,y]=r.trim().split('|');C[n]=[+a,+o,+(y||0)]});
+  const ids={},made=[];
+  const out=routes.map(([name,n,list])=>({name,line,n,seq:list.split(',').map(s=>{const nm=s.trim();
+    if(ids[nm]===undefined){const c=C[nm];if(!c)throw new Error('no coordinates for '+nm);const key=line+made.length,map={};
+      addNodes([[key,nm,c[0],c[1],c[2],style,col]],line,map);ids[nm]=map[key];made.push(nm)}
+    return ids[nm]})}));
+  ROUTES.push(...out);computeDirs(out)}
+
+addNet('R',0xcfe6e6,'glass',`
+Bank|51.5133|-0.0886|-34; Tower Gateway|51.5106|-0.0743; Shadwell|51.5117|-0.0560; Limehouse|51.5123|-0.0396; Westferry|51.5097|-0.0265;
+West India Quay|51.5070|-0.0203; Canary Wharf|51.5051|-0.0209; Heron Quays|51.5033|-0.0214; South Quay|51.5007|-0.0163; Crossharbour|51.4957|-0.0144;
+Mudchute|51.4912|-0.0148; Island Gardens|51.4878|-0.0102; Cutty Sark|51.4827|-0.0096|-16; Greenwich|51.4781|-0.0142; Deptford Bridge|51.4740|-0.0216;
+Elverson Road|51.4690|-0.0171; Lewisham|51.4657|-0.0135; Poplar|51.5077|-0.0173; Blackwall|51.5079|-0.0066; East India|51.5093|-0.0021;
+Canning Town|51.5147|0.0082; Royal Victoria|51.5091|0.0181; Custom House|51.5096|0.0276; Prince Regent|51.5093|0.0336; Royal Albert|51.5084|0.0459;
+Beckton Park|51.5087|0.0550; Cyprus|51.5085|0.0640; Gallions Reach|51.5096|0.0716; Beckton|51.5148|0.0613; West Silvertown|51.5028|0.0225;
+Pontoon Dock|51.5021|0.0325; London City Airport|51.5036|0.0486; King George V|51.5018|0.0629; Woolwich Arsenal|51.4899|0.0692|-18;
+Stratford|51.5416|-0.0042; Pudding Mill Lane|51.5343|-0.0139; Bow Church|51.5273|-0.0208; Devons Road|51.5223|-0.0173; Langdon Park|51.5153|-0.0138;
+All Saints|51.5107|-0.0128; Stratford International|51.5448|-0.0087; Stratford High Street|51.5370|0.0002; Abbey Road|51.5319|0.0037;
+West Ham|51.5281|0.0050; Star Lane|51.5207|0.0040`,
+[['Lewisham',2,'Bank,Shadwell,Limehouse,Westferry,West India Quay,Canary Wharf,Heron Quays,South Quay,Crossharbour,Mudchute,Island Gardens,Cutty Sark,Greenwich,Deptford Bridge,Elverson Road,Lewisham'],
+ ['Beckton',2,'Tower Gateway,Shadwell,Limehouse,Westferry,Poplar,Blackwall,East India,Canning Town,Royal Victoria,Custom House,Prince Regent,Royal Albert,Beckton Park,Cyprus,Gallions Reach,Beckton'],
+ ['Woolwich Arsenal',2,'Bank,Shadwell,Limehouse,Westferry,Poplar,Blackwall,East India,Canning Town,West Silvertown,Pontoon Dock,London City Airport,King George V,Woolwich Arsenal'],
+ ['Lewisham',2,'Stratford,Pudding Mill Lane,Bow Church,Devons Road,Langdon Park,All Saints,Poplar,West India Quay,Canary Wharf,Heron Quays,South Quay,Crossharbour,Mudchute,Island Gardens,Cutty Sark,Greenwich,Deptford Bridge,Elverson Road,Lewisham'],
+ ['Beckton',2,'Stratford International,Stratford,Stratford High Street,Abbey Road,West Ham,Star Lane,Canning Town,Royal Victoria,Custom House,Prince Regent,Royal Albert,Beckton Park,Cyprus,Gallions Reach,Beckton']]);
+
+addNet('S',0xd4dae6,'victorian',`
+Charing Cross|51.5081|-0.1248; Waterloo East|51.5040|-0.1089; London Bridge|51.5052|-0.0864; Cannon Street|51.5113|-0.0904; Victoria|51.4952|-0.1441;
+New Cross|51.4763|-0.0324; St Johns|51.4694|-0.0227; Hither Green|51.4521|-0.0009; Grove Park|51.4308|0.0217; Elmstead Woods|51.4171|0.0443;
+Chislehurst|51.4056|0.0574; Petts Wood|51.3886|0.0745; Orpington|51.3732|0.0891; Chelsfield|51.3563|0.1091; Knockholt|51.3459|0.1310; Dunton Green|51.2964|0.1709;
+Sevenoaks|51.2769|0.1817; Hildenborough|51.2145|0.2276; Tonbridge|51.1914|0.2710; High Brooms|51.1494|0.2772; Tunbridge Wells|51.1304|0.2629; Frant|51.1039|0.2945;
+Wadhurst|51.0735|0.3135; Stonegate|51.0200|0.3640; Etchingham|51.0105|0.4423; Robertsbridge|50.9849|0.4688; Battle|50.9126|0.4947; Crowhurst|50.8886|0.5014;
+West St Leonards|50.8530|0.5400; St Leonards Warrior Square|50.8554|0.5604; Hastings|50.8581|0.5761; Paddock Wood|51.1823|0.3892; Marden|51.1752|0.4930;
+Staplehurst|51.1714|0.5504; Headcorn|51.1657|0.6275; Pluckley|51.1564|0.7475; Ashford International|51.1437|0.8767; Westenhanger|51.0949|1.0380;
+Sandling|51.0903|1.0660; Folkestone West|51.0846|1.1539; Folkestone Central|51.0829|1.1697; Dover Priory|51.1257|1.3053;
+Brixton|51.4633|-0.1141; Herne Hill|51.4533|-0.1021; West Dulwich|51.4407|-0.0915; Sydenham Hill|51.4327|-0.0803; Penge East|51.4193|-0.0542; Kent House|51.4122|-0.0452;
+Beckenham Junction|51.4111|-0.0257; Shortlands|51.4057|0.0018; Bromley South|51.4000|0.0174; Bickley|51.4001|0.0452; St Mary Cray|51.3947|0.1064; Swanley|51.3934|0.1692;
+Farningham Road|51.4017|0.2355; Longfield|51.3961|0.3003; Meopham|51.3864|0.3569; Sole Street|51.3831|0.3781; Rochester|51.3855|0.5101; Chatham|51.3804|0.5213;
+Gillingham|51.3866|0.5498; Rainham|51.3663|0.6112; Newington|51.3533|0.6686; Sittingbourne|51.3419|0.7347; Teynham|51.3334|0.8077; Faversham|51.3117|0.8911;
+Whitstable|51.3576|1.0333; Chestfield & Swalecliffe|51.3602|1.0670; Herne Bay|51.3647|1.1177; Birchington-on-Sea|51.3775|1.3013; Westgate-on-Sea|51.3815|1.3382;
+Margate|51.3852|1.3720; Broadstairs|51.3606|1.4336; Dumpton Park|51.3457|1.4257; Ramsgate|51.3409|1.4061; Selling|51.2773|0.9409; Canterbury East|51.2743|1.0759;
+Bekesbourne|51.2613|1.1367; Adisham|51.2411|1.1992; Aylesham|51.2270|1.2092; Snowdown|51.2154|1.2138; Shepherds Well|51.1884|1.2299; Kearsney|51.1494|1.2721;
+Lewisham|51.4657|-0.0135; Blackheath|51.4658|0.0089; Kidbrooke|51.4621|0.0275; Eltham|51.4556|0.0524; Falconwood|51.4591|0.0793; Welling|51.4648|0.1017;
+Bexleyheath|51.4635|0.1337; Barnehurst|51.4649|0.1598; Slade Green|51.4677|0.1905; Dartford|51.4474|0.2193; Lee|51.4497|0.0135; Mottingham|51.4402|0.0501;
+New Eltham|51.4380|0.0706; Sidcup|51.4337|0.1038; Albany Park|51.4358|0.1266; Bexley|51.4402|0.1479; Crayford|51.4483|0.1789; Stone Crossing|51.4513|0.2638;
+Greenhithe|51.4504|0.2800; Swanscombe|51.4490|0.3096; Northfleet|51.4458|0.3243; Gravesend|51.4413|0.3668;
+Deptford|51.4788|-0.0262; Greenwich|51.4762|-0.0142; Maze Hill|51.4826|0.0030; Westcombe Park|51.4842|0.0184; Charlton|51.4868|0.0315; Woolwich Dockyard|51.4911|0.0546;
+Woolwich Arsenal|51.4878|0.0692; Plumstead|51.4897|0.0845; Abbey Wood|51.4908|0.1214; Belvedere|51.4921|0.1525; Erith|51.4817|0.1750;
+Ladywell|51.4562|-0.0190; Catford Bridge|51.4447|-0.0248; Lower Sydenham|51.4248|-0.0334; New Beckenham|51.4168|-0.0353; Clock House|51.4085|-0.0406;
+Elmers End|51.3982|-0.0496; Eden Park|51.3900|-0.0264; West Wickham|51.3813|-0.0144; Hayes|51.3763|0.0106; Sundridge Park|51.4138|0.0215; Bromley North|51.4086|0.0170;
+Strood|51.3969|0.5003; Cuxton|51.3736|0.4618; Halling|51.3525|0.4449; Snodland|51.3302|0.4482; New Hythe|51.3129|0.4551; Aylesford|51.3012|0.4663;
+Maidstone Barracks|51.2771|0.5139; Maidstone West|51.2706|0.5158; East Farleigh|51.2553|0.4848; Wateringbury|51.2497|0.4225; Yalding|51.2265|0.4122; Beltring|51.2048|0.4035;
+Otford|51.3132|0.1968; Kemsing|51.2971|0.2474; Borough Green & Wrotham|51.2934|0.3063; West Malling|51.2920|0.4186; East Malling|51.2858|0.4393; Barming|51.2849|0.4789;
+Maidstone East|51.2782|0.5213; Bearsted|51.2758|0.5777; Hollingbourne|51.2651|0.6280; Harrietsham|51.2448|0.6724; Lenham|51.2345|0.7078; Charing|51.2081|0.7903;
+Wye|51.1850|0.9293; Chilham|51.2446|0.9759; Chartham|51.2572|1.0180; Canterbury West|51.2842|1.0753; Sturry|51.3009|1.1225; Minster|51.3295|1.3170;
+Martin Mill|51.1707|1.3482; Walmer|51.2033|1.3829; Deal|51.2230|1.3988; Sandwich|51.2699|1.3427;
+St Pancras International|51.5322|-0.1263; Stratford International|51.5448|-0.0087; Ebbsfleet International|51.4430|0.3209;
+Kemsley|51.3624|0.7355; Swale|51.3892|0.7473; Queenborough|51.4156|0.7497; Sheerness-on-Sea|51.4411|0.7586`,
+[['Hastings',3,'Charing Cross,Waterloo East,London Bridge,New Cross,St Johns,Hither Green,Grove Park,Elmstead Woods,Chislehurst,Petts Wood,Orpington,Chelsfield,Knockholt,Dunton Green,Sevenoaks,Hildenborough,Tonbridge,High Brooms,Tunbridge Wells,Frant,Wadhurst,Stonegate,Etchingham,Robertsbridge,Battle,Crowhurst,West St Leonards,St Leonards Warrior Square,Hastings'],
+ ['Dover Priory',3,'Charing Cross,Waterloo East,London Bridge,New Cross,St Johns,Hither Green,Grove Park,Elmstead Woods,Chislehurst,Petts Wood,Orpington,Chelsfield,Knockholt,Dunton Green,Sevenoaks,Hildenborough,Tonbridge,Paddock Wood,Marden,Staplehurst,Headcorn,Pluckley,Ashford International,Westenhanger,Sandling,Folkestone West,Folkestone Central,Dover Priory'],
+ ['Ramsgate',3,'Victoria,Brixton,Herne Hill,West Dulwich,Sydenham Hill,Penge East,Kent House,Beckenham Junction,Shortlands,Bromley South,Bickley,St Mary Cray,Swanley,Farningham Road,Longfield,Meopham,Sole Street,Rochester,Chatham,Gillingham,Rainham,Newington,Sittingbourne,Teynham,Faversham,Whitstable,Chestfield & Swalecliffe,Herne Bay,Birchington-on-Sea,Westgate-on-Sea,Margate,Broadstairs,Dumpton Park,Ramsgate'],
+ ['Dover Priory',2,'Victoria,Brixton,Herne Hill,West Dulwich,Sydenham Hill,Penge East,Kent House,Beckenham Junction,Shortlands,Bromley South,Bickley,St Mary Cray,Swanley,Farningham Road,Longfield,Meopham,Sole Street,Rochester,Chatham,Gillingham,Rainham,Newington,Sittingbourne,Teynham,Faversham,Selling,Canterbury East,Bekesbourne,Adisham,Aylesham,Snowdown,Shepherds Well,Kearsney,Dover Priory'],
+ ['Dartford via Bexleyheath',2,'Cannon Street,London Bridge,New Cross,St Johns,Lewisham,Blackheath,Kidbrooke,Eltham,Falconwood,Welling,Bexleyheath,Barnehurst,Slade Green,Dartford'],
+ ['Gravesend via Sidcup',2,'Cannon Street,London Bridge,Lewisham,Hither Green,Lee,Mottingham,New Eltham,Sidcup,Albany Park,Bexley,Crayford,Dartford,Stone Crossing,Greenhithe,Swanscombe,Northfleet,Gravesend'],
+ ['Dartford via Greenwich',2,'Cannon Street,London Bridge,Deptford,Greenwich,Maze Hill,Westcombe Park,Charlton,Woolwich Dockyard,Woolwich Arsenal,Plumstead,Abbey Wood,Belvedere,Erith,Slade Green,Dartford'],
+ ['Hayes',2,'Charing Cross,Waterloo East,London Bridge,New Cross,St Johns,Ladywell,Catford Bridge,Lower Sydenham,New Beckenham,Clock House,Elmers End,Eden Park,West Wickham,Hayes'],
+ ['Bromley North',1,'Grove Park,Sundridge Park,Bromley North'],
+ ['Paddock Wood',1,'Strood,Cuxton,Halling,Snodland,New Hythe,Aylesford,Maidstone Barracks,Maidstone West,East Farleigh,Wateringbury,Yalding,Beltring,Paddock Wood'],
+ ['Ashford via Maidstone East',2,'Swanley,Otford,Kemsing,Borough Green & Wrotham,West Malling,East Malling,Barming,Maidstone East,Bearsted,Hollingbourne,Harrietsham,Lenham,Charing,Ashford International'],
+ ['Ramsgate via Canterbury',1,'Ashford International,Wye,Chilham,Chartham,Canterbury West,Sturry,Minster,Ramsgate'],
+ ['Ramsgate via Deal',1,'Dover Priory,Martin Mill,Walmer,Deal,Sandwich,Ramsgate'],
+ ['Ashford (high speed)',2,'St Pancras International,Stratford International,Ebbsfleet International,Ashford International'],
+ ['Sheerness-on-Sea',1,'Sittingbourne,Kemsley,Swale,Queenborough,Sheerness-on-Sea']]);
 ROUTES.forEach(r=>{r.last=r.seq.length-1});
 
 function prof(ya,yb,len,s){
@@ -355,7 +429,7 @@ function makeLink(a,b){
   const p0=A.pos.clone().setY(0),p3=B.pos.clone().setY(0),s0=p0.clone().addScaledVector(da,GR),s1=p3.clone().addScaledVector(db,-GR),h=s0.distanceTo(s1)*.4;
   const path=new THREE.CurvePath();
   path.add(new THREE.LineCurve3(p0,s0));path.add(new THREE.CubicBezierCurve3(s0,s0.clone().addScaledVector(da,h),s1.clone().addScaledVector(db,-h),s1));path.add(new THREE.LineCurve3(s1,p3));
-  const len=path.getLength(),N=Math.round(len),ds=len/N,P=path.getSpacedPoints(N);
+  const len=path.getLength(),N=Math.round(len/(len>3000?3:1)),ds=len/N,P=path.getSpacedPoints(N);
   P.forEach((p,i)=>p.y=prof(A.pos.y,B.pos.y,len,i*ds));
   const t0=P[1].clone().sub(P[0]).normalize(),tN=P[N].clone().sub(P[N-1]).normalize();
   return {a,b,len,N,ds,P,
@@ -387,7 +461,7 @@ function markBusy(x,z,r){const k=Math.floor(x/CELL)+','+Math.floor(z/CELL);if(!b
 function blocked(q,r){const cx=Math.floor(q.x/CELL),cz=Math.floor(q.z/CELL);
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [x,z,e] of busy.get((cx+i)+','+(cz+j))||[])if(Math.hypot(q.x-x,q.z-z)<r+e)return true;
   return false}
-links.forEach(L=>{for(let k=0;k<L.P.length;k+=5){const p=L.P[k];if(p.y>-13)markBusy(p.x,p.z,CLEAR)}});
+links.forEach(L=>{for(let k=0;k<L.P.length;k+=L.ds>2?2:5){const p=L.P[k];if(p.y>-13)markBusy(p.x,p.z,CLEAR)}});
 stations.forEach((st,i)=>{const d=dirs[i],r=right(d),p=st.pos;
   if(p.y>-13)for(let a=-75;a<=75;a+=10)markBusy(p.x+d.x*a,p.z+d.z*a,CLEAR);
   markBusy(p.x+r.x*24,p.z+r.z*24,26)});
@@ -395,11 +469,11 @@ function buildLink(L){
   const {P,len,ds}=L,A=stations[L.a],B=stations[L.b];
   const tubes=[];
   [-LANE-0.72,-LANE+0.72,LANE-0.72,LANE+0.72].forEach(off=>{
-    const pts=[];for(let s=0;s<=len;s+=4){const p=L.at(s),r=right(L.tan(s));pts.push(p.addScaledVector(r,off).add(new THREE.Vector3(0,.2,0)))}
+    const pts=[];for(let s=0;s<=len;s+=len>1500?10:4){const p=L.at(s),r=right(L.tan(s));pts.push(p.addScaledVector(r,off).add(new THREE.Vector3(0,.2,0)))}
     pts.push(L.at(len).addScaledVector(right(L.tan(len)),off).add(new THREE.Vector3(0,.2,0)));
-    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/3),0.07,3))});
+    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.round(len/(len>1500?10:3)),0.07,3))});
   scene.add(new THREE.Mesh(mergeGeometries(tubes),railMat));
-  {const pos=[],idx=[];let k=0;for(let s=0;s<=len;s+=2){const p=L.at(s),r=right(L.tan(s));
+  {const pos=[],idx=[];let k=0;for(let s=0;s<=len;s+=len>1500?6:2){const p=L.at(s),r=right(L.tan(s));
     [-3.3,3.3].forEach(o=>{const q=p.clone().addScaledVector(r,o);pos.push(q.x,q.y+0.05,q.z)});if(k>0){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}k++}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
    scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x5a5550,side:THREE.DoubleSide})))}
@@ -447,12 +521,15 @@ function addPortal(L,i,j){
   const plug=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.4,14,18,1,true),M.bore);
   plug.position.set(p.x+t.x*inward*7,p.y+2,p.z+t.z*inward*7);plug.quaternion.setFromUnitVectors(up,t);scene.add(plug);
 }
-// remember which line each piece of scenery belongs to (see showLines)
-links.forEach(L=>{const n=scene.children.length;buildLink(L);for(let i=n;i<scene.children.length;i++)scene.children[i].userData.line=stations[L.a].line});
+// track scenery is only built once the player gets near it (see cull)
+const linkList=[...links.values()];
+linkList.forEach(L=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of L.P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}L.box=[x0,x1,z0,z1];L.objs=null});
+function ensureLink(L){const n=scene.children.length;buildLink(L);L.objs=scene.children.slice(n);
+  L.objs.forEach(o=>{o.userData.line=stations[L.a].line;o.updateMatrixWorld(true);o.traverse(c=>{c.updateMatrix();c.matrixAutoUpdate=false});o.matrixWorldAutoUpdate=false})}
 
 // ---------- stations ----------
 function signCanvas(name,line){
-  const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.scale(.5,.5);
+  const c=document.createElement('canvas');c.width=384;c.height=96;const x=c.getContext('2d');x.scale(.375,.375);
   x.fillStyle='#fff';x.fillRect(0,0,1024,256);x.fillStyle=LINES[line].css;x.fillRect(0,226,1024,30);
   x.lineWidth=26;x.strokeStyle='#dc241f';x.beginPath();x.arc(120,118,76,0,7);x.stroke();
   x.fillStyle=LINES[line].css;x.fillRect(20,92,200,52);
@@ -569,7 +646,9 @@ const bxp=(arr,w,h,d,x,y,z,hex)=>{const g=box(w,h,d);g.translate(x,y,z);arr.push
 const carCache={};
 // liveries: ordinary tube stock, plus the full-size Elizabeth line and Thameslink trains (white, black window band, shaped cab)
 const TUBE={body:COL.body,low:COL.body,pillar:COL.body,door:COL.door,seat:COL.seat,roof:COL.roof,nose:null};
-const STYLES={E:{body:0xf4f4f6,low:0xf4f4f6,pillar:0x17181c,door:0x6950a1,seat:0x6950a1,roof:0x55565e,nose:0x17181c},
+const STYLES={R:{body:0xf2f2f2,low:0xc8102e,pillar:0x17181c,door:0xc8102e,seat:0x00797c,roof:0x8a9098,nose:0x00a4a7},
+  S:{body:0xf1f1ee,low:0x12356b,pillar:0x17181c,door:0x4aa8dd,seat:0x1b4f9c,roof:0x8a9098,nose:0xf5c518},
+  E:{body:0xf4f4f6,low:0xf4f4f6,pillar:0x17181c,door:0x6950a1,seat:0x6950a1,roof:0x55565e,nose:0x17181c},
   T:{body:0xe9ebee,low:0x1f3566,pillar:0x17181c,door:0xe6358c,seat:0x2a6f8a,roof:0x8a9098,nose:0xf5c518}};
 const NOSE=1.5;
 const merge=arr=>mergeGeometries(arr.map(g=>g.index?g.toNonIndexed():g));
@@ -648,7 +727,7 @@ function updateTrain(tr,dt){
         tr.link=linkFor(tr);tr.p=0;tr.v=0;tr.phase='run';tr.doors=false}
     }
   }else{
-    const d=tr.link.len-tr.p,vdes=Math.min(({E:40,T:45})[tr.route.line]||28,Math.sqrt(2*1.0*Math.max(d,0)));
+    const d=tr.link.len-tr.p,vdes=Math.min(({E:40,T:45,S:45,R:20})[tr.route.line]||28,Math.sqrt(2*1.0*Math.max(d,0)));
     tr.v+=Math.max(-1.3*dt,Math.min(1.2*dt,vdes-tr.v));tr.p+=tr.v*dt;
     if(d<.3&&tr.v<1.5){tr.p=tr.link.len;tr.v=0;tr.ri+=tr.dir;tr.phase='dwell';tr.doors=true;tr.timer=(tr.ri===0||tr.ri===last)?40:22}
   }
@@ -692,11 +771,12 @@ function interact(){
 }
 const hv=new THREE.Vector3(),pv=new THREE.Vector3();
 function nearHall(){camera.getWorldPosition(pv);let best=-1,bd=18;stations.forEach((s,i)=>{hv.set(0,-s.pos.y,24);s.group.localToWorld(hv);const d=Math.hypot(hv.x-pv.x,hv.z-pv.z);if(d<bd){bd=d;best=i}});return best}
-function jumpTo(i){pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.9;pl.yaw=Math.PI*.75;pl.pitch=0}
+let rush=false;
+function jumpTo(i){rush=true;pl.tr=null;pl.mode='station';pl.st=i;pl.x=24;pl.z=-5.8;pl.y=.9;pl.yaw=Math.PI*.75;pl.pitch=0}
 const listEl=$('list');
 {const h=(t,c)=>{const e=document.createElement('h4');e.textContent=t;listEl.appendChild(e)};
  let cur='';stations.forEach((st,i)=>{const key=st.line+(st.line==='P'?(i<=37?'a':i<=51?'b':'c'):'');
-   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE',E:'ELIZABETH LINE',H:'HAMMERSMITH & CITY LINE',T:'THAMESLINK'}[key])}
+   if(key!==cur){cur=key;h({Pa:'PICCADILLY - HEATHROW T5',Pb:'PICCADILLY - UXBRIDGE BRANCH',Pc:'PICCADILLY - TERMINAL 4 SPUR',D:'DISTRICT LINE',B:'BAKERLOO LINE',C:'CENTRAL LINE',O:'CIRCLE LINE',W:'WATERLOO & CITY LINE',N:'NORTHERN LINE',E:'ELIZABETH LINE',H:'HAMMERSMITH & CITY LINE',T:'THAMESLINK',R:'DOCKLANDS LIGHT RAILWAY',S:'SOUTHEASTERN'}[key])}
    const d=document.createElement('div');d.textContent=st.name;d.style.setProperty('--c',LINES[st.line].css);d.onclick=()=>{jumpTo(i);toggleList(false)};listEl.appendChild(d)})}
 function toggleList(on){const show=on===undefined?listEl.style.display!=='block':on;listEl.style.display=show?'block':'none';if(show)document.exitPointerLock?.()}
 $('listBtn').onclick=e=>{e.stopPropagation();toggleList()};
@@ -734,12 +814,19 @@ function movePlayer(dt){
 
 // ---------- loop ----------
 const clock=new THREE.Clock(),wp=new THREE.Vector3();
-// Underground, only the current line is drawn, so other lines' tunnels and stations never show through.
-let shown='';
-function showLines(only){if(only===shown)return;shown=only;
-  for(const o of scene.children){const l=o.userData.line;if(l)o.visible=!only||l===only}}
+// Draw only what is near enough to be seen through the fog. Underground, only the current line is drawn,
+// so other lines' tunnels and stations never show through.
+const NEAR=3300;
+function cull(at,only,budget){
+  for(const L of linkList){const [x0,x1,z0,z1]=L.box,near=Math.hypot(Math.max(x0-at.x,0,at.x-x1),Math.max(z0-at.z,0,at.z-z1))<NEAR;
+    if(near&&!L.objs&&budget>0){ensureLink(L);budget--}
+    if(L.objs){const v=near&&(!only||stations[L.a].line===only);for(const o of L.objs)o.visible=v}}
+  for(const st of stations)st.group.visible=Math.hypot(st.pos.x-at.x,st.pos.z-at.z)<NEAR+200&&(!only||st.line===only);
+  for(const t of trains){const line=t.route.line;for(const c of t.cars){const p=c.root.position;c.root.visible=Math.hypot(p.x-at.x,p.z-at.z)<NEAR&&(!only||line===only)}}
+}
 function simulate(dt){trains.forEach(t=>updateTrain(t,dt))}
 let accT=0,accN=0;
+cull(stations[pl.st].pos,'',1e9);
 function frame(){
   const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
   accT+=rawDt;accN++;
@@ -752,7 +839,7 @@ function frame(){
   if(window.__cam){camera.position.copy(window.__cam.p);camera.lookAt(window.__cam.l)}else{camera.position.set(pl.x,pl.y+1.65,pl.z);camera.rotation.set(pl.pitch,pl.yaw,0)}
   camera.updateWorldMatrix(true,true);camera.getWorldPosition(wp);
   const under=wp.y<-1.5;
-  showLines(under?(pl.mode==='train'?pl.tr.route.line:curStation().line):'');
+  cull(wp,under?(pl.mode==='train'?pl.tr.route.line:curStation().line):'',rush?1e9:2);rush=false;
   glow.intensity=under?(pl.mode==='train'?15:150):0;hemi.intensity=under?1.3:2.2;sun.intensity=under?0:2.2;
   const fc=under?DARK:SKY;scene.background.copy(fc);scene.fog.color.copy(fc);scene.fog.near=under?8:300;scene.fog.far=under?300:3000;
 
@@ -776,7 +863,7 @@ function frame(){
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
-window.__game={loadMs:Math.round(performance.now()),transfer,interact,pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
+window.__game={linkList,loadMs:Math.round(performance.now()),transfer,interact,pl,trains,stations,links,jumpTo,simulate,occ,ROUTES,camera,scene,THREE,renderer};
 </script>
 </body>
 </html>
